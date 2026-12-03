@@ -117,6 +117,50 @@ for g in 0..<nmGames {
 }
 print("Uno No Mercy: \(nmGames) bot games, \(nmActions / nmGames) actions per game, \(nmMercy) players knocked out by mercy, \(nmLastStanding) won by last one standing, \(String(format: "%.1f", Date().timeIntervalSince(nmStart)))s")
 
+// Yahtzee
+do {
+    let y = Yahtzee(seats: [Seat(name: "A", isBot: true), Seat(name: "B", isBot: true)], seed: 1)
+    let empty: [Yahtzee.Box: Int] = [:]
+    check(y.score(.fullHouse, dice: [2, 2, 3, 3, 3], card: empty) == 25, "full house")
+    check(y.score(.fullHouse, dice: [2, 2, 2, 2, 3], card: empty) == 0, "four of a kind is not a full house")
+    check(y.score(.smallStraight, dice: [1, 2, 3, 4, 6], card: empty) == 30, "small straight")
+    check(y.score(.smallStraight, dice: [3, 4, 5, 6, 6], card: empty) == 30, "small straight with a pair")
+    check(y.score(.largeStraight, dice: [2, 3, 4, 5, 6], card: empty) == 40, "large straight")
+    check(y.score(.largeStraight, dice: [1, 2, 3, 4, 6], card: empty) == 0, "not a large straight")
+    check(y.score(.threeKind, dice: [4, 4, 4, 1, 2], card: empty) == 15, "three of a kind")
+    check(y.score(.fourKind, dice: [4, 4, 4, 1, 2], card: empty) == 0, "not four of a kind")
+    check(y.score(.yahtzee, dice: [6, 6, 6, 6, 6], card: empty) == 50, "yahtzee")
+    check(y.score(.fives, dice: [5, 5, 1, 5, 2], card: empty) == 15, "fives")
+    check(y.score(.largeStraight, dice: [3, 3, 3, 3, 3], card: [.yahtzee: 50]) == 40, "joker large straight")
+}
+var yTotals = 0, yActions = 0, yYahtzees = 0, yBonus = 0
+let yStart = Date()
+let yGames = 2_000
+for g in 0..<yGames {
+    let players = 2 + g % 3
+    let seats = (0..<players).map { Seat(name: Catalog.botNames[$0], isBot: true) }
+    let game = Yahtzee(seats: seats, seed: UInt64(g + 1))
+    var steps = 0
+    while !game.isOver {
+        let choice = game.botChoice()
+        let action = game.actions().first { $0.id == choice }
+        check(action?.isEnabled == true, "yahtzee game \(g): bot chose '\(choice)' which is not allowed. \(game.status)")
+        if action?.isEnabled != true { break }
+        check(!game.perform(choice).isEmpty, "yahtzee game \(g): '\(choice)' said nothing")
+        steps += 1
+        if steps > 3_000 { check(false, "yahtzee game \(g) never ended"); break }
+    }
+    yActions += steps
+    for s in seats.indices {
+        check(game.cards[s].count == 13, "yahtzee game \(g): player \(s) filled \(game.cards[s].count) boxes")
+        yTotals += game.total(s)
+        if game.cards[s][.yahtzee] == 50 { yYahtzees += 1 }
+        if game.upperTotal(s) >= 63 { yBonus += 1 }
+    }
+}
+let yPlayers = (0..<yGames).reduce(0) { $0 + 2 + $1 % 3 }
+print("Yahtzee: \(yGames) bot games, average bot score \(yTotals / yPlayers), Yahtzee scored by \(yYahtzees * 100 / yPlayers)% of players, upper bonus \(yBonus * 100 / yPlayers)%, \(yActions / yGames) actions per game, \(String(format: "%.1f", Date().timeIntervalSince(yStart)))s")
+
 // One game told out loud, so the wording can be read.
 let sample = Farkle(seats: [Seat(name: "You", isBot: false), Seat(name: "Ava", isBot: true)], seed: 42)
 var lines = 0
@@ -143,6 +187,16 @@ print("No Mercy sample. \(nmSample.status)")
 lines = 0
 while !nmSample.isOver && lines < 40 {
     for e in nmSample.perform(nmSample.botChoice()) where lines < 40 {
+        print("  \(e.text)\(e.sound.map { "  [\($0.rawValue)]" } ?? "")")
+        lines += 1
+    }
+}
+
+let ySample = Yahtzee(seats: [Seat(name: "You", isBot: false), Seat(name: "Ava", isBot: true)], seed: 5)
+print("Yahtzee sample.")
+lines = 0
+while !ySample.isOver && lines < 24 {
+    for e in ySample.perform(ySample.botChoice()) where lines < 24 {
         print("  \(e.text)\(e.sound.map { "  [\($0.rawValue)]" } ?? "")")
         lines += 1
     }
