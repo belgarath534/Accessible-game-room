@@ -83,7 +83,7 @@ struct SettingsView: View {
                     } header: {
                         Text("Kokoro voice")
                     } footer: {
-                        Text("Kokoro is a free voice made on your phone. It needs a one-time download of about 145 megabytes, then works offline.")
+                        Text("Kokoro is a free voice made on your phone. It needs a one-time download of about 340 megabytes, then works offline.")
                     }
                 }
 
@@ -127,7 +127,7 @@ struct SettingsView: View {
                 Button("Remove", role: .destructive) { kokoro.remove() }
                 Button("Keep it", role: .cancel) {}
             } message: {
-                Text("This frees about 145 megabytes. You can download it again later.")
+                Text("This frees about 340 megabytes. You can download it again later.")
             }
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } }

@@ -14,7 +14,7 @@ Board, card and dice games for everyone, built for VoiceOver first. Play against
 ## How it plays
 
 - Everything that happens is spoken (through VoiceOver when it's on, otherwise the iPhone voice) and has a sound: dice, cards, chips, coins.
-- Or pick the Kokoro voice in Settings: a free, natural voice like Lewis, made on the phone. It downloads once (about 145 MB) and then works offline.
+- Or pick the Kokoro voice in Settings: a free, natural voice like Lewis, made on the phone. It downloads once (about 340 MB) and then works offline.
 - Each thing you can do is one big button. Kept dice say "selected".
 - Two-finger double tap (Magic Tap) reads the status. The two-finger scrub asks to leave the table.
 - Scores, Describe table, Repeat and Game log buttons on every table.

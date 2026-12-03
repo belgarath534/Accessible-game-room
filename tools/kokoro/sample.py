@@ -1,6 +1,6 @@
 """Speaks a few game lines with Kokoro, to check the voice files work and how fast they are.
 
-Usage: python sample.py <folder with model.int8.onnx, voices.bin, tokens.txt, lexicon-en-us.txt> <out folder>
+Usage: python sample.py <folder with model.onnx, voices.bin, tokens.txt, lexicon-en-us.txt> <out folder>
 """
 import sys, time, wave, pathlib
 import numpy as np
@@ -11,12 +11,12 @@ out.mkdir(parents=True, exist_ok=True)
 config = sherpa_onnx.OfflineTtsConfig(
     model=sherpa_onnx.OfflineTtsModelConfig(
         kokoro=sherpa_onnx.OfflineTtsKokoroModelConfig(
-            model=str(src / "model.int8.onnx"),
+            model=str(src / "model.onnx"),
             voices=str(src / "voices.bin"),
             tokens=str(src / "tokens.txt"),
             lexicon=str(src / "lexicon-en-us.txt") + "," + str(pathlib.Path(__file__).parents[2] / "GameRoom/Kokoro/game-words.txt"),
         ),
-        num_threads=3,
+        num_threads=2,
     ),
 )
 tts = sherpa_onnx.OfflineTts(config)

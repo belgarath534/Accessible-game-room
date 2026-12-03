@@ -4,7 +4,7 @@ import SherpaOnnx
 import UIKit
 
 /// Kokoro: a free, natural voice that runs on the phone, with no internet once it's downloaded.
-/// Its files (about 145 MB) download only for players who choose it in Settings.
+/// Its files (about 340 MB) download only for players who choose it in Settings.
 @MainActor
 final class KokoroVoice: ObservableObject {
     static let shared = KokoroVoice()
@@ -34,7 +34,7 @@ final class KokoroVoice: ObservableObject {
     private static let baseURL = URL(string: "https://github.com/belgarath534/Accessible-game-room/releases/download/kokoro-voice-1/")!
     /// Each file and roughly how much of the download it is, for the progress number.
     private static let files: [(name: String, share: Double)] = [
-        ("tokens.txt", 0.0), ("voices.bin", 0.04), ("lexicon-en-us.txt", 0.04), ("model.int8.onnx", 0.92),
+        ("tokens.txt", 0.0), ("voices.bin", 0.02), ("lexicon-en-us.txt", 0.02), ("model.onnx", 0.96),
     ]
 
     enum State: Equatable {
@@ -265,12 +265,12 @@ private final class KokoroEngine: @unchecked Sendable {
             if let extra = Bundle.main.path(forResource: "game-words", ofType: "txt") { lexicons.append(extra) }
             known = Self.words(in: lexicons)
             let kokoro = sherpaOnnxOfflineTtsKokoroModelConfig(
-                model: folder.appendingPathComponent("model.int8.onnx").path,
+                model: folder.appendingPathComponent("model.onnx").path,
                 voices: folder.appendingPathComponent("voices.bin").path,
                 tokens: folder.appendingPathComponent("tokens.txt").path,
                 lexicon: lexicons.joined(separator: ",")
             )
-            let model = sherpaOnnxOfflineTtsModelConfig(kokoro: kokoro, numThreads: 3, debug: 0)
+            let model = sherpaOnnxOfflineTtsModelConfig(kokoro: kokoro, numThreads: 2, debug: 0)
             var config = sherpaOnnxOfflineTtsConfig(model: model)
             let made = SherpaOnnxOfflineTtsWrapper(config: &config)
             if made.tts != nil {
