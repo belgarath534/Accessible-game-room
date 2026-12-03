@@ -187,6 +187,47 @@ for g in 0..<bGames {
 }
 print("Battleship: \(bGames) bot games, the winner needed \(bShots / bGames) shots on average (random would need about 96), \(String(format: "%.1f", Date().timeIntervalSince(bStart)))s")
 
+// Placing ships by hand, and the easier enemy.
+var easyWins = 0
+for g in 0..<1_000 {
+    let game = Battleship(seats: [Seat(name: "You", isBot: false), Seat(name: "Ava", isBot: true)], seed: UInt64(g + 7))
+    var r = SeededRandom(seed: UInt64(g))
+    game.perform("place")
+    var guardSteps = 0
+    while game.placing != nil && guardSteps < 200 {
+        guardSteps += 1
+        let acts = game.actions()
+        // Mix every way of placing: swipe actions, row then column, turning, undo.
+        let roll = Int.random(in: 0..<10, using: &r)
+        if roll == 0 { game.perform("turn"); continue }
+        if roll == 1, acts.contains(where: { $0.id == "undo" }) { game.perform("undo"); continue }
+        if let row = acts.filter({ $0.id.hasPrefix("row:") && $0.isEnabled }).randomElement(using: &r) {
+            if roll < 6, let sub = row.subactions.randomElement(using: &r) { game.perform(sub.id) }
+            else {
+                game.perform(row.id)
+                if let col = game.actions().filter({ $0.id.hasPrefix("col:") && $0.isEnabled }).randomElement(using: &r) {
+                    game.perform(col.id)
+                } else { game.perform("back") }
+            }
+        } else { game.perform("fillRest") }
+    }
+    check(game.placing == nil, "placing game \(g) never finished")
+    let cells = game.ships[0].flatMap(\.cells)
+    check(cells.count == 17 && Set(cells).count == 17, "placing game \(g): hand-placed fleet is wrong")
+    for ship in game.ships[0] {
+        let rows = Set(ship.cells.map { $0 / 10 }), cols = Set(ship.cells.map { $0 % 10 })
+        check(rows.count == 1 || cols.count == 1, "placing game \(g): \(ship.name) is bent")
+    }
+    game.perform("easy")
+    check(game.easyEnemy, "easier enemy toggle")
+    game.perform("start")
+    // You play with the smart aim; Ava plays the easier aim.
+    var steps = 0
+    while !game.isOver && steps < 1_000 { game.perform(game.botChoice()); steps += 1 }
+    if game.winners == [1] { easyWins += 1 }
+}
+print("Battleship: you place ships by hand in 1000 games. The easier enemy won \(easyWins / 10)% against smart aim.")
+
 // One game told out loud, so the wording can be read.
 let sample = Farkle(seats: [Seat(name: "You", isBot: false), Seat(name: "Ava", isBot: true)], seed: 42)
 var lines = 0

@@ -8,7 +8,7 @@ public final class Battleship: TableGame {
     public static let rules = """
     Each side hides five ships on a grid of 10 rows, A to J, and 10 columns, 1 to 10.
     The ships are: Carrier, 5 squares. Battleship, 4. Cruiser, 3. Submarine, 3. Destroyer, 2.
-    Before the battle, your ships are placed for you. Shuffle them until you like the spots, then start.
+    Before the battle, your ships are placed for you. Shuffle them until you like the spots, or place each ship yourself: pick across or down, then the row and column of its first square. Turn on Easier enemy if the enemy is too good. Then start.
     Take turns firing one shot. Choose a row, then a column. Or, with VoiceOver, swipe up or down on a row to pick a square, and double tap to fire. You hear a splash for a miss, or an explosion for a hit.
     When every square of a ship is hit, it sinks, and its name is called out.
     Sink all five enemy ships to win.
@@ -38,6 +38,12 @@ public final class Battleship: TableGame {
     private var pickedRow: Int?
     /// The square a bot decided on, kept between picking the row and the column.
     private var botTarget: Int?
+    /// Ships placed so far while you place your fleet by hand, or nil when not placing.
+    public private(set) var placing: [Ship]?
+    /// Whether the ship being placed goes across (to the right) or down.
+    private var placeAcross = true
+    /// The enemy aims more loosely.
+    public private(set) var easyEnemy = false
     private var rng: SeededRandom
 
     public init(seats: [Seat], seed: UInt64? = nil) {
@@ -61,10 +67,10 @@ public final class Battleship: TableGame {
 
     static func rowName(_ r: Int) -> String { String(Array("ABCDEFGHIJ")[r]) }
 
-    static func randomFleet(using rng: inout SeededRandom) -> [Ship] {
-        var taken = Set<Int>()
-        var result: [Ship] = []
-        for (name, length) in fleet {
+    static func randomFleet(using rng: inout SeededRandom, keeping placed: [Ship] = []) -> [Ship] {
+        var taken = Set(placed.flatMap(\.cells))
+        var result = placed
+        for (name, length) in fleet.dropFirst(placed.count) {
             while true {
                 let horizontal = Bool.random(using: &rng)
                 let r = Int.random(in: 0..<(horizontal ? size : size - length + 1), using: &rng)
@@ -81,6 +87,44 @@ public final class Battleship: TableGame {
     }
 
     private func opponent(_ seat: Int) -> Int { 1 - seat }
+
+    // MARK: Placing ships by hand
+
+    private var shipToPlace: (name: String, length: Int)? {
+        guard let placed = placing, placed.count < Self.fleet.count else { return nil }
+        return Self.fleet[placed.count]
+    }
+
+    /// The squares the ship being placed would cover from a starting square, or nil if it doesn't fit.
+    private func placement(from cell: Int) -> [Int]? {
+        guard let ship = shipToPlace, let placed = placing else { return nil }
+        let r = cell / Self.size, c = cell % Self.size
+        if placeAcross ? c + ship.length > Self.size : r + ship.length > Self.size { return nil }
+        let cells = (0..<ship.length).map { placeAcross ? cell + $0 : cell + $0 * Self.size }
+        let taken = Set(placed.flatMap(\.cells))
+        return cells.contains(where: taken.contains) ? nil : cells
+    }
+
+    private var direction: String { placeAcross ? "across" : "down" }
+
+    private func placeShip(from cell: Int) -> [GameEvent] {
+        guard let ship = shipToPlace, let cells = placement(from: cell) else {
+            return [GameEvent("It doesn't fit there. Try another square, or turn the ship.", sound: .error)]
+        }
+        pickedRow = nil
+        placing!.append(Ship(name: ship.name, cells: cells))
+        let said = "\(ship.name) placed, \(Self.name(of: cells.first!)) to \(Self.name(of: cells.last!))."
+        return finishPlacingIfDone(said)
+    }
+
+    private func finishPlacingIfDone(_ said: String) -> [GameEvent] {
+        if let next = shipToPlace {
+            return [GameEvent("\(said) Now place your \(next.name), \(next.length) squares, going \(direction).", sound: .cardPlace)]
+        }
+        ships[0] = placing!
+        placing = nil
+        return [GameEvent("\(said) Your fleet is ready. Start the battle when you like.", sound: .cardPlace)]
+    }
 
     /// The ship on `seat`'s grid at a square, if any.
     private func ship(of seat: Int, at cell: Int) -> Ship? {
@@ -124,7 +168,14 @@ public final class Battleship: TableGame {
             if let w = winners.first { return "Game over. \(seats[w].name) \(verb(seats[w].name, "win", "wins"))." }
             return "Game over."
         }
-        if !started { return "Place your fleet. Shuffle until you like where your ships are, then start the battle." }
+        if let ship = shipToPlace {
+            let start = "Place your \(ship.name), \(ship.length) squares, going \(direction)."
+            if let r = pickedRow { return "\(start) Row \(Self.rowName(r)). Pick the column of its first square." }
+            return "\(start) Pick the row of its first square."
+        }
+        if !started {
+            return "Place your fleet. Shuffle until you like where your ships are, or place them yourself. Then start the battle."
+        }
         let name = seats[seat].name
         var parts = ["\(possessive(name)) turn."]
         if let r = pickedRow {
@@ -167,9 +218,14 @@ public final class Battleship: TableGame {
 
     public func actions() -> [GameAction] {
         guard let seat = currentSeat else { return [] }
+        if let ship = shipToPlace { return placingActions(ship) }
         if !started {
             return [GameAction(id: "start", label: "Start the battle"),
-                    GameAction(id: "shuffle", label: "Shuffle my ships", hint: "Places your five ships somewhere new.")]
+                    GameAction(id: "shuffle", label: "Shuffle my ships", hint: "Places your five ships somewhere new."),
+                    GameAction(id: "place", label: "Place my ships myself", hint: "Choose where each ship goes, one at a time."),
+                    GameAction(id: "fleet", label: "Hear my fleet"),
+                    GameAction(id: "easy", label: "Easier enemy", hint: "The enemy aims more loosely.",
+                               kind: .toggle(isOn: easyEnemy))]
         }
         if let r = pickedRow {
             var list: [GameAction] = (0..<Self.size).map { c in
@@ -196,8 +252,47 @@ public final class Battleship: TableGame {
         return list
     }
 
+    private func placingActions(_ ship: (name: String, length: Int)) -> [GameAction] {
+        let turn = GameAction(id: "turn", label: "Turn ship, now going \(direction)",
+                              hint: "Switches between across, to the right, and down.")
+        if let r = pickedRow {
+            var list: [GameAction] = (0..<Self.size).map { c in
+                let cell = r * Self.size + c
+                let cells = placement(from: cell)
+                return GameAction(id: "col:\(c)",
+                                  label: Self.name(of: cell) + (cells == nil ? ", doesn't fit" : ""),
+                                  hint: cells.map { "\(ship.name) from \(Self.name(of: $0.first!)) to \(Self.name(of: $0.last!))." },
+                                  isEnabled: cells != nil)
+            }
+            list.append(turn)
+            list.append(GameAction(id: "back", label: "Back to rows"))
+            return list
+        }
+        var list: [GameAction] = (0..<Self.size).map { r in
+            let starts = (0..<Self.size).map { r * Self.size + $0 }.filter { placement(from: $0) != nil }
+            return GameAction(id: "row:\(r)", label: "Row \(Self.rowName(r)), \(plural(starts.count, "spot", "spots"))",
+                              hint: "Swipe up or down to place it right away.",
+                              isEnabled: !starts.isEmpty,
+                              subactions: starts.map { cell in
+                                  let cells = placement(from: cell)!
+                                  return GameAction(id: "put:\(cell)",
+                                                    label: "\(Self.name(of: cell)) to \(Self.name(of: cells.last!))")
+                              })
+        }
+        list.insert(turn, at: 0)
+        if !(placing ?? []).isEmpty { list.append(GameAction(id: "undo", label: "Undo last ship")) }
+        list.append(GameAction(id: "fillRest", label: "Place the rest for me"))
+        list.append(GameAction(id: "cancelPlace", label: "Cancel and keep my old ships"))
+        return list
+    }
+
     @discardableResult
     public func perform(_ actionID: String) -> [GameEvent] {
+        // A ship placed straight from a row's VoiceOver actions.
+        if actionID.hasPrefix("put:"), shipToPlace != nil, let cell = Int(actionID.dropFirst(4)),
+           (0..<(Self.size * Self.size)).contains(cell) {
+            return placeShip(from: cell)
+        }
         // A square fired at straight from a row's VoiceOver actions.
         if actionID.hasPrefix("fire:"), let seat = currentSeat, started, let cell = Int(actionID.dropFirst(5)),
            (0..<(Self.size * Self.size)).contains(cell) {
@@ -210,11 +305,52 @@ public final class Battleship: TableGame {
         }
         guard action.isEnabled else { return [GameEvent(action.hint ?? "Not there.", sound: .error)] }
 
+        if shipToPlace != nil {
+            switch actionID {
+            case "turn":
+                placeAcross.toggle()
+                return [GameEvent("Going \(direction) now.", sound: .cardSlide)]
+            case "undo":
+                pickedRow = nil
+                let removed = placing!.removeLast()
+                return [GameEvent("\(removed.name) picked up. Place your \(removed.name) again.", sound: .deselect)]
+            case "fillRest":
+                pickedRow = nil
+                placing = Self.randomFleet(using: &rng, keeping: placing!)
+                return finishPlacingIfDone("The rest are placed for you.")
+            case "cancelPlace":
+                pickedRow = nil
+                placing = nil
+                return [GameEvent("Kept your old ships.", sound: .deselect)]
+            case "back":
+                pickedRow = nil
+                return [GameEvent("Pick a row.", sound: .deselect)]
+            default:
+                if actionID.hasPrefix("row:"), let r = Int(actionID.dropFirst(4)) {
+                    pickedRow = r
+                    return [GameEvent("Row \(Self.rowName(r)). Pick the column of its first square.", sound: .select)]
+                }
+                if actionID.hasPrefix("col:"), let c = Int(actionID.dropFirst(4)), let r = pickedRow {
+                    return placeShip(from: r * Self.size + c)
+                }
+                return [GameEvent("You can't do that right now.", sound: .error)]
+            }
+        }
+
         switch actionID {
+        case "place":
+            placing = []
+            placeAcross = true
+            pickedRow = nil
+            return [GameEvent("Place your Carrier, 5 squares, going across. Pick the row of its first square.", sound: .select)]
+        case "fleet":
+            return [GameEvent(fleetLine(seat) + ".")]
+        case "easy":
+            easyEnemy.toggle()
+            return [GameEvent(easyEnemy ? "Easier enemy on." : "Easier enemy off.", sound: easyEnemy ? .select : .deselect)]
         case "shuffle":
             ships[seat] = Self.randomFleet(using: &rng)
-            let line = ships[seat].map { "\($0.name) \(Self.name(of: $0.cells.first!)) to \(Self.name(of: $0.cells.last!))" }
-            return [GameEvent("New spots. \(line.joined(separator: ". ")).", sound: .cardShuffle)]
+            return [GameEvent("New spots. \(fleetLine(seat)).", sound: .cardShuffle)]
         case "start":
             started = true
             return [GameEvent("Battle stations! Your turn. Pick a row to fire at.", sound: .sonar)]
@@ -236,8 +372,14 @@ public final class Battleship: TableGame {
         }
     }
 
+    private func fleetLine(_ seat: Int) -> String {
+        ships[seat].map { "\($0.name) \(Self.name(of: $0.cells.first!)) to \(Self.name(of: $0.cells.last!))" }
+            .joined(separator: ". ")
+    }
+
     private func fire(at cell: Int, seat: Int) -> [GameEvent] {
         pickedRow = nil
+        botTarget = nil
         shots[seat].insert(cell)
         let name = seats[seat].name
         let target = opponent(seat)
@@ -294,6 +436,12 @@ public final class Battleship: TableGame {
             if c >= n { list.append(c - n) }
             if c < n * (n - 1) { list.append(c + n) }
             return list
+        }
+        if easyEnemy && seats[seat].isBot {
+            // Fires anywhere, and only sometimes follows up on a hit.
+            let around = liveHits.flatMap(neighbors).filter { !mine.contains($0) }
+            if !around.isEmpty, Int.random(in: 0..<10, using: &rng) < 9 { return around.randomElement(using: &rng)! }
+            return open.randomElement(using: &rng)!
         }
         if !liveHits.isEmpty {
             // Two hits in a line: keep going along that line.
