@@ -70,6 +70,22 @@ jobs:
             DEVELOPMENT_TEAM="$APPLE_TEAM_ID" CODE_SIGN_STYLE=Automatic \
             | tee "$RUNNER_TEMP/archive.log" | grep -E "error:|warning: .*(sign|provision)|ARCHIVE" || true
           test -d "$RUNNER_TEMP/App.xcarchive" || { tail -60 "$RUNNER_TEMP/archive.log"; exit 1; }
+      - name: Remove copies of static libraries from the app
+        # The speech engine (onnxruntime, sherpa-onnx) is a static library inside a .framework
+        # folder. It's already built into the app, but Xcode also copies the folder into
+        # Frameworks, and App Store Connect rejects that copy (ITMS-90208).
+        run: |
+          APP=$(ls -d "$RUNNER_TEMP"/App.xcarchive/Products/Applications/*.app)
+          for fw in "$APP"/Frameworks/*.framework; do
+            [ -d "$fw" ] || continue
+            bin="$fw/$(basename "$fw" .framework)"
+            if file "$bin" | grep -q "ar archive"; then
+              echo "Removing $(basename "$fw"): it's a static library already built into the app"
+              rm -rf "$fw"
+            fi
+          done
+          ls "$APP/Frameworks" 2>/dev/null || echo "No frameworks left to embed"
+          rmdir "$APP/Frameworks" 2>/dev/null || true
       - name: Sign and upload to TestFlight (Apple cloud signing)
         id: cloud
         continue-on-error: true
