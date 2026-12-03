@@ -153,14 +153,17 @@ final class KokoroVoice: ObservableObject {
     func warmUp() {
         guard isReady else { return }
         engine.load(folder: Self.folder)
+        engine.prepare(sid: Self.choice.sid, speed: Self.speed)
     }
+
+    private static var speed: Float { Float(0.6 + GameSettings.shared.speechRate) }
 
     func say(_ text: String, interrupt: Bool) {
         guard isReady else { return }
         if interrupt { stop() }
         let myRound = round
         let sid = Self.choice.sid
-        let speed = Float(0.6 + GameSettings.shared.speechRate)
+        let speed = Self.speed
         let lines = Self.sentences(in: text)
         pending += lines.count
         engine.load(folder: Self.folder)
@@ -247,6 +250,12 @@ private final class KokoroEngine: @unchecked Sendable {
     private var tts: SherpaOnnxOfflineTtsWrapper?
     /// Every word the voice knows how to say.
     private var known: Set<String> = []
+    /// Lines already made, so lines the game repeats ("Your turn.", "Miss.") play at once.
+    private var cache: [String: [Float]] = [:]
+    private var cacheOrder: [String] = []
+    private var rate = 24_000
+    /// Short lines the game says all the time, made ahead while nothing else is happening.
+    private static let common = ["Your turn.", "Hit!", "Miss.", "Pick a row to fire at.", "Your turn. Pick a row to fire at."]
 
     func load(folder: URL) {
         queue.async { [self] in
@@ -264,20 +273,57 @@ private final class KokoroEngine: @unchecked Sendable {
             let model = sherpaOnnxOfflineTtsModelConfig(kokoro: kokoro, numThreads: 3, debug: 0)
             var config = sherpaOnnxOfflineTtsConfig(model: model)
             let made = SherpaOnnxOfflineTtsWrapper(config: &config)
-            if made.tts != nil { tts = made }
+            if made.tts != nil {
+                tts = made
+                rate = Int(made.sampleRate)
+            }
         }
+    }
+
+    /// Makes the common lines ahead of time for this voice and speed.
+    func prepare(sid: Int, speed: Float) {
+        for line in Self.common {
+            queue.async(qos: .utility) { [self] in
+                // Real lines come first: skip this if one is waiting.
+                if waitingLines() == 0 { _ = make(line, sid: sid, speed: speed) }
+            }
+        }
+    }
+
+    private func make(_ text: String, sid: Int, speed: Float) -> [Float] {
+        guard let tts else { return [] }
+        let key = "\(sid)|\(speed)|\(text)"
+        if let hit = cache[key] { return hit }
+        let samples = tts.generate(text: spokenForm(text), sid: sid, speed: speed).samples
+        cache[key] = samples
+        cacheOrder.append(key)
+        // About 15 seconds of speech each at most; keep the newest 150 lines.
+        if cacheOrder.count > 150 { cache[cacheOrder.removeFirst()] = nil }
+        return samples
     }
 
     func unload() {
-        queue.async { [self] in tts = nil }
+        queue.async { [self] in
+            tts = nil
+            cache = [:]
+            cacheOrder = []
+        }
     }
 
     func speak(_ text: String, sid: Int, speed: Float, done: @escaping @Sendable ([Float], Int) -> Void) {
+        lock.lock(); waiting += 1; lock.unlock()
         queue.async { [self] in
-            guard let tts else { done([], 0); return }
-            let audio = tts.generate(text: spokenForm(text), sid: sid, speed: speed)
-            done(audio.samples, Int(audio.sampleRate))
+            let samples = make(text, sid: sid, speed: speed)
+            lock.lock(); waiting -= 1; lock.unlock()
+            done(samples, rate)
         }
+    }
+
+    private let lock = NSLock()
+    private var waiting = 0
+    private func waitingLines() -> Int {
+        lock.lock(); defer { lock.unlock() }
+        return waiting
     }
 
     // MARK: Words

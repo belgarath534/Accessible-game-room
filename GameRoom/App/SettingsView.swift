@@ -32,7 +32,10 @@ struct SettingsView: View {
             Picker("Voice", selection: $kokoroVoice) {
                 ForEach(KokoroVoice.voices) { Text($0.name).tag($0.id) }
             }
-            .onChange(of: kokoroVoice) { _, _ in sample() }
+            .onChange(of: kokoroVoice) { _, _ in
+                sample()
+                kokoro.warmUp()
+            }
             Button("Hear this voice") { sample() }
             Button("Remove Kokoro voice", role: .destructive) { confirmRemoveKokoro = true }
         }
