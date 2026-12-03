@@ -1,0 +1,143 @@
+# Builds Accessible Game Room for iPhone, signs it and uploads it to TestFlight.
+# Same setup as Accessible Backrooms: run by hand from Actions > iOS release.
+# The App Store Connect API key (AuthKey_*.p8) is read from the private
+# repository belgarath534/iOS-certificates with the PRIVATE_REPO_TOKEN secret.
+# Secrets needed in this repository: PRIVATE_REPO_TOKEN and APP_STORE_CONNECT_ISSUER_ID.
+name: iOS release
+
+on:
+  workflow_dispatch:
+    inputs:
+      testflight_note:
+        description: TestFlight "What to Test" note (blank = none)
+        type: string
+        default: ''
+      key_id:
+        description: App Store Connect key to use (blank = the first that works)
+        type: string
+        default: ''
+
+jobs:
+  ios:
+    runs-on: macos-15
+    timeout-minutes: 90
+    env:
+      APP_STORE_CONNECT_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
+      APP_STORE_CONNECT_KEY_IDENTIFIER: ${{ inputs.key_id }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fetch the App Store key from the private repository
+        uses: actions/checkout@v4
+        with:
+          repository: belgarath534/iOS-certificates
+          token: ${{ secrets.PRIVATE_REPO_TOKEN }}
+          path: .certs
+          fetch-depth: 0
+      - name: Pick the working key
+        run: |
+          python3 -m venv /tmp/ascenv
+          /tmp/ascenv/bin/pip install --quiet pyjwt cryptography requests
+          /tmp/ascenv/bin/python tools/signing/asc.py pick-key .certs
+      - name: Register the bundle ID and check the app exists
+        run: /tmp/ascenv/bin/python -u tools/signing/asc.py prepare
+
+      - name: Play-test the games with bots
+        run: swift run -c release GameRoomSim
+      - name: Pick the newest Xcode
+        run: |
+          X=$(ls -d /Applications/Xcode_*.app | sort -V | tail -1)
+          sudo xcode-select -s "$X"
+          xcodebuild -version
+      - name: Make the Xcode project with this build number
+        run: |
+          brew install xcodegen
+          N=${{ github.run_number }}
+          sed -i '' "s/CURRENT_PROJECT_VERSION: [0-9]*/CURRENT_PROJECT_VERSION: $N/" project.yml
+          xcodegen generate
+          grep -m1 "MARKETING_VERSION" project.yml
+          echo "Build number $N"
+      - name: Archive
+        run: |
+          xcodebuild archive \
+            -project AccessibleGameRoom.xcodeproj -scheme AccessibleGameRoom -configuration Release \
+            -destination 'generic/platform=iOS' -archivePath "$RUNNER_TEMP/App.xcarchive" \
+            -allowProvisioningUpdates \
+            -authenticationKeyPath "$APP_STORE_CONNECT_PRIVATE_KEY" \
+            -authenticationKeyID "$APP_STORE_CONNECT_KEY_IDENTIFIER" \
+            -authenticationKeyIssuerID "$APP_STORE_CONNECT_ISSUER_ID" \
+            DEVELOPMENT_TEAM="$APPLE_TEAM_ID" CODE_SIGN_STYLE=Automatic \
+            | tee "$RUNNER_TEMP/archive.log" | grep -E "error:|warning: .*(sign|provision)|ARCHIVE" || true
+          test -d "$RUNNER_TEMP/App.xcarchive" || { tail -60 "$RUNNER_TEMP/archive.log"; exit 1; }
+      - name: Sign and upload to TestFlight (Apple cloud signing)
+        id: cloud
+        continue-on-error: true
+        run: |
+          cat > "$RUNNER_TEMP/export.plist" <<PLIST
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0"><dict>
+            <key>method</key><string>app-store-connect</string>
+            <key>destination</key><string>upload</string>
+            <key>signingStyle</key><string>automatic</string>
+            <key>teamID</key><string>$APPLE_TEAM_ID</string>
+            <key>manageAppVersionAndBuildNumber</key><false/>
+            <key>uploadSymbols</key><true/>
+          </dict></plist>
+          PLIST
+          xcodebuild -exportArchive \
+            -archivePath "$RUNNER_TEMP/App.xcarchive" \
+            -exportOptionsPlist "$RUNNER_TEMP/export.plist" \
+            -exportPath "$RUNNER_TEMP/export" \
+            -allowProvisioningUpdates \
+            -authenticationKeyPath "$APP_STORE_CONNECT_PRIVATE_KEY" \
+            -authenticationKeyID "$APP_STORE_CONNECT_KEY_IDENTIFIER" \
+            -authenticationKeyIssuerID "$APP_STORE_CONNECT_ISSUER_ID"
+          echo "Uploaded. Apple takes 5 to 30 minutes to process the build before it shows in TestFlight."
+      - name: Temporary signing certificate (when cloud signing is not allowed)
+        if: steps.cloud.outcome == 'failure'
+        run: /tmp/ascenv/bin/python -u tools/signing/asc.py temp-cert "$RUNNER_TEMP/sign"
+      - name: Sign and upload to TestFlight (temporary certificate)
+        if: steps.cloud.outcome == 'failure'
+        run: |
+          cat > "$RUNNER_TEMP/export-manual.plist" <<PLIST
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0"><dict>
+            <key>method</key><string>app-store-connect</string>
+            <key>destination</key><string>upload</string>
+            <key>signingStyle</key><string>manual</string>
+            <key>signingCertificate</key><string>Apple Distribution</string>
+            <key>teamID</key><string>$APPLE_TEAM_ID</string>
+            <key>provisioningProfiles</key><dict>
+              <key>com.accessiblegameroom.app</key><string>$SIGN_PROFILE_NAME</string>
+            </dict>
+            <key>manageAppVersionAndBuildNumber</key><false/>
+            <key>uploadSymbols</key><true/>
+          </dict></plist>
+          PLIST
+          xcodebuild -exportArchive \
+            -archivePath "$RUNNER_TEMP/App.xcarchive" \
+            -exportOptionsPlist "$RUNNER_TEMP/export-manual.plist" \
+            -exportPath "$RUNNER_TEMP/export" \
+            -authenticationKeyPath "$APP_STORE_CONNECT_PRIVATE_KEY" \
+            -authenticationKeyID "$APP_STORE_CONNECT_KEY_IDENTIFIER" \
+            -authenticationKeyIssuerID "$APP_STORE_CONNECT_ISSUER_ID"
+          echo "Uploaded. Apple takes 5 to 30 minutes to process the build before it shows in TestFlight."
+      - name: Remove the temporary certificate
+        if: always() && env.SIGN_CERT_ID != ''
+        run: /tmp/ascenv/bin/python -u tools/signing/asc.py cleanup
+      - name: TestFlight note
+        if: inputs.testflight_note != ''
+        env:
+          TESTFLIGHT_NOTE: ${{ inputs.testflight_note }}
+        run: |
+          export TF_VERSION=$(grep -m1 MARKETING_VERSION project.yml | sed 's/[^0-9.]//g')
+          export TF_BUILD=${{ github.run_number }}
+          /tmp/ascenv/bin/python -u tools/signing/asc.py note
+      - name: Logs
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ios-logs
+          path: ${{ runner.temp }}/*.log
+          if-no-files-found: ignore

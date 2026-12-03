@@ -33,5 +33,6 @@ Board, card and dice games for everyone, built for VoiceOver first. Play against
 ## Building
 
 - **GitHub Actions** (`.github/workflows/ios-check.yml`) play-tests the games and builds the app on every push.
-- **Codemagic** (`codemagic.yaml`): "Game Room check" does the same. TestFlight signing comes later.
+- **iOS release** (`.github/workflows/ios-release.yml`): run by hand from the Actions tab. Registers the bundle ID, builds, signs and uploads to TestFlight, the same way Accessible Backrooms does. It needs two secrets in this repository: `PRIVATE_REPO_TOKEN` (reads the App Store key from `iOS-certificates`) and `APP_STORE_CONNECT_ISSUER_ID`. The app must exist in App Store Connect once (Apps > + > New App).
+- **Codemagic** (`codemagic.yaml`): "Game Room check" does the same check as GitHub Actions.
 - Bundle ID: `com.accessiblegameroom.app`.
