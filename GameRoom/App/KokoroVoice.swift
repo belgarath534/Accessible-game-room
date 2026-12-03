@@ -188,14 +188,26 @@ final class KokoroVoice: ObservableObject {
             return
         }
         buffer.frameLength = AVAudioFrameCount(samples.count)
-        samples.withUnsafeBufferPointer { src in
-            buffer.floatChannelData![0].update(from: src.baseAddress!, count: samples.count)
-        }
+        let out = buffer.floatChannelData![0]
+        for i in 0..<samples.count { out[i] = Self.louder(samples[i]) }
         player.volume = Float(GameSettings.shared.voiceVolume)
         player.scheduleBuffer(buffer, completionCallbackType: .dataPlayedBack) { [weak self] _ in
             Task { @MainActor in self?.finishedOne(round: myRound) }
         }
         if !player.isPlaying { player.play() }
+    }
+
+    /// Kokoro speaks about 10 decibels quieter than the music and the iPhone voice.
+    private static let boost: Float = 3.5
+
+    /// Makes a sample louder, and gently rounds off the loudest peaks so they don't crackle.
+    private static func louder(_ x: Float) -> Float {
+        let y = x * boost
+        let knee: Float = 0.7
+        let size = abs(y)
+        guard size > knee else { return y }
+        let soft = knee + (1 - knee) * tanh((size - knee) / (1 - knee))
+        return y < 0 ? -soft : soft
     }
 
     private func finishedOne(round myRound: Int) {
