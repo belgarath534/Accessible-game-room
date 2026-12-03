@@ -25,13 +25,21 @@ final class Speaker: NSObject, AVSpeechSynthesizerDelegate {
         }
     }
 
+    /// Kokoro speaks when it's chosen and downloaded.
+    private var useKokoro: Bool {
+        GameSettings.shared.voice == .kokoro && KokoroVoice.shared.isReady
+    }
+
+    /// Until Kokoro is downloaded, choosing it works like the automatic setting.
     private var useVoiceOver: Bool {
-        GameSettings.shared.voice == .automatic && UIAccessibility.isVoiceOverRunning
+        let voice = GameSettings.shared.voice
+        let automatic = voice == .automatic || (voice == .kokoro && !KokoroVoice.shared.isReady)
+        return automatic && UIAccessibility.isVoiceOverRunning
     }
 
     /// True while something is still being read.
     var isSpeaking: Bool {
-        if synth.isSpeaking { return true }
+        if synth.isSpeaking || KokoroVoice.shared.isSpeaking { return true }
         // VoiceOver doesn't always report the end of an announcement, so give up after a while.
         return pendingAnnouncements > 0 && Date().timeIntervalSince(lastAnnouncement) < 6
     }
@@ -40,7 +48,9 @@ final class Speaker: NSObject, AVSpeechSynthesizerDelegate {
     func say(_ text: String, interrupt: Bool = false) {
         guard !text.isEmpty, GameSettings.shared.voice != .off else { return }
         lastSpoken = text
-        if useVoiceOver {
+        if useKokoro {
+            KokoroVoice.shared.say(text, interrupt: interrupt)
+        } else if useVoiceOver {
             // Queued lines wait their turn; the player's own taps cut in.
             let message = NSAttributedString(string: text,
                                              attributes: [.accessibilitySpeechQueueAnnouncement: NSNumber(value: !interrupt)])
@@ -60,6 +70,7 @@ final class Speaker: NSObject, AVSpeechSynthesizerDelegate {
 
     func stop() {
         if synth.isSpeaking { synth.stopSpeaking(at: .immediate) }
+        KokoroVoice.shared.stop()
         pendingAnnouncements = 0
         Music.shared.setDucked(false)
     }

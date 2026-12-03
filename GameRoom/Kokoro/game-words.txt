@@ -1,0 +1,33 @@
+# Extra words for the Kokoro voice: game words that are not in the main word list.
+# Same format as lexicon-en-us.txt: word || space-separated sounds.
+farkle || fˈ ɑː ɹ k ə l
+farkles || fˈ ɑː ɹ k ə l z
+farkled || fˈ ɑː ɹ k ə l d
+yahtzee || j ɑː tˈ s iː
+yahtzees || j ɑː tˈ s iː z
+yahtzee's || j ɑː tˈ s iː z
+or || ˈ ɔː ɹ
+reroll || ɹ iː ɹˈ o ʊ l
+rerolls || ɹ iː ɹˈ o ʊ l z
+rerolled || ɹ iː ɹˈ o ʊ l d
+kokoro || k ˈ o ʊ k ə ɹ o ʊ
+ava's || ˈ ɑː v ə z
+marcus's || mˈ ɑː ɹ k ə s ɪ z
+lily's || lˈ ɪ l i z
+diego's || d ɪˈ e ɪ ɡ o ʊ z
+nora's || nˈ oː ɹ ə z
+theo's || θˈ iː o ʊ z
+maya's || mˈ a ɪ ə z
+sam's || sˈ æ m z
+zoe's || zˈ o ʊ i z
+leo's || lˈ iː o ʊ z
+everyone's || ˈ ɛ v ɹ ɪ wˌ ʌ n z
+player's || p lˈ e ɪ ɚ z
+enemy's || ˈ ɛ n ə m i z
+card's || kˈ ɑː ɹ d z
+ship's || ʃˈ ɪ p s
+computer's || k ə m p jˈ uː ɾ ɚ z
+bot's || bˈ ɑː t s
+turn's || tˈ ɜː n z
+dealer's || dˈ iː l ɚ z
+opponent's || ə pˈ o ʊ n ə n t s

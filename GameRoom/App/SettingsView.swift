@@ -7,12 +7,41 @@ struct SettingsView: View {
     @AppStorage("playerName") private var playerName = "You"
     @AppStorage("voice") private var voice: GameSettings.Voice = .automatic
     @AppStorage("speechRate") private var speechRate = 0.5
+    @AppStorage("kokoroVoice") private var kokoroVoice = "bm_lewis"
+    @ObservedObject private var kokoro = KokoroVoice.shared
+    @State private var confirmRemoveKokoro = false
     @AppStorage("effectsVolume") private var effectsVolume = 0.8
     @AppStorage("voiceVolume") private var voiceVolume = 1.0
     @AppStorage("botSpeed") private var botSpeed: GameSettings.BotSpeed = .normal
     @AppStorage("verboseBots") private var verboseBots = false
     @AppStorage("mixWithOtherApps") private var mixWithOtherApps = true
     @AppStorage("soundTheme") private var soundTheme: SoundTheme = .steel
+
+    @ViewBuilder
+    private var kokoroControls: some View {
+        switch kokoro.state {
+        case .notInstalled:
+            Button("Download Kokoro voice") { kokoro.download() }
+        case .downloading(let part):
+            Text("Downloading, \(Int(part * 100)) percent")
+                .accessibilityAddTraits(.updatesFrequently)
+        case .failed(let why):
+            Text(why)
+            Button("Try again") { kokoro.download() }
+        case .installed:
+            Picker("Voice", selection: $kokoroVoice) {
+                ForEach(KokoroVoice.voices) { Text($0.name).tag($0.id) }
+            }
+            .onChange(of: kokoroVoice) { _, _ in sample() }
+            Button("Hear this voice") { sample() }
+            Button("Remove Kokoro voice", role: .destructive) { confirmRemoveKokoro = true }
+        }
+    }
+
+    private func sample() {
+        let name = KokoroVoice.choice.name.components(separatedBy: ",").first ?? "Kokoro"
+        KokoroVoice.shared.say("Hi, I'm \(name). Your turn. Roll 6 dice, or fire at B7.", interrupt: true)
+    }
 
     var body: some View {
         NavigationStack {
@@ -31,15 +60,28 @@ struct SettingsView: View {
                         ForEach(GameSettings.Voice.allCases) { Text($0.label).tag($0) }
                     }
                     if voice != .off {
-                        Slider(value: $speechRate, in: 0.2...0.9) { Text("iPhone voice speed") }
+                        let who = voice == .kokoro ? "Kokoro" : "iPhone"
+                        Slider(value: $speechRate, in: 0.2...0.9) { Text("\(who) voice speed") }
                             .accessibilityValue("\(Int(speechRate * 100)) percent")
-                        Slider(value: $voiceVolume, in: 0...1) { Text("iPhone voice volume") }
+                        Slider(value: $voiceVolume, in: 0...1) { Text("\(who) voice volume") }
                             .accessibilityValue("\(Int(voiceVolume * 100)) percent")
                     }
                 } header: {
                     Text("Speech")
                 } footer: {
-                    Text("With VoiceOver on, the game uses your VoiceOver voice and speed.")
+                    Text(voice == .kokoro
+                         ? "Kokoro reads game events in its own voice. VoiceOver still reads the buttons."
+                         : "With VoiceOver on, the game uses your VoiceOver voice and speed.")
+                }
+
+                if voice == .kokoro {
+                    Section {
+                        kokoroControls
+                    } header: {
+                        Text("Kokoro voice")
+                    } footer: {
+                        Text("Kokoro is a free voice made on your phone. It needs a one-time download of about 145 megabytes, then works offline.")
+                    }
                 }
 
                 Section {
@@ -78,6 +120,12 @@ struct SettingsView: View {
                 }
             }
             .navigationTitle("Settings")
+            .confirmationDialog("Remove the Kokoro voice?", isPresented: $confirmRemoveKokoro, titleVisibility: .visible) {
+                Button("Remove", role: .destructive) { kokoro.remove() }
+                Button("Keep it", role: .cancel) {}
+            } message: {
+                Text("This frees about 145 megabytes. You can download it again later.")
+            }
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } }
             }

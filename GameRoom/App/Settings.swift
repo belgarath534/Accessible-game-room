@@ -10,6 +10,8 @@ final class GameSettings: ObservableObject {
         case automatic
         /// Always the iPhone voice, even with VoiceOver on.
         case iphone
+        /// The Kokoro voice, made on the phone. Needs a one-time download.
+        case kokoro
         /// Don't speak game events (the log and buttons still update).
         case off
         var id: String { rawValue }
@@ -17,6 +19,7 @@ final class GameSettings: ObservableObject {
             switch self {
             case .automatic: return "VoiceOver when on, otherwise iPhone voice"
             case .iphone: return "Always iPhone voice"
+            case .kokoro: return "Kokoro voice"
             case .off: return "Off"
             }
         }
@@ -39,6 +42,8 @@ final class GameSettings: ObservableObject {
     @AppStorage("playerName") var playerName = "You"
     @AppStorage("voice") var voice: Voice = .automatic
     @AppStorage("speechRate") var speechRate = 0.5
+    /// Which Kokoro voice speaks, for example Lewis.
+    @AppStorage("kokoroVoice") var kokoroVoice = "bm_lewis"
     @AppStorage("effectsVolume") var effectsVolume = 0.8
     @AppStorage("musicVolume") var musicVolume = 0.35
     @AppStorage("voiceVolume") var voiceVolume = 1.0

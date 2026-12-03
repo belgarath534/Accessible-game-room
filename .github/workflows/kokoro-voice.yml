@@ -8,7 +8,7 @@ permissions:
   contents: write
 jobs:
   publish:
-    runs-on: ubuntu-latest
+    runs-on: macos-15
     timeout-minutes: 30
     env:
       GH_TOKEN: ${{ github.token }}
@@ -27,8 +27,9 @@ jobs:
           (cd voice && shasum -a 256 model.int8.onnx voices.bin tokens.txt lexicon-en-us.txt | tee ../checksums.txt)
       - name: Speak sample lines
         run: |
-          pip install -q sherpa-onnx==2.0.3 numpy
-          python tools/kokoro/sample.py voice samples | tee samples/timings.txt || python tools/kokoro/sample.py voice samples
+          mkdir -p samples
+          python3 -m venv venv && venv/bin/pip install -q sherpa-onnx==2.0.3 numpy
+          venv/bin/python tools/kokoro/sample.py voice samples 2>&1 | tee samples/timings.txt
           ls -la samples
       - name: Publish the release
         run: |

@@ -12,7 +12,10 @@ struct GameRoomApp: App {
         WindowGroup {
             HomeView()
                 .preferredColorScheme(.dark)
-                .onAppear { Music.shared.enter(.menu) }
+                .onAppear {
+                    Music.shared.enter(.menu)
+                    if GameSettings.shared.voice == .kokoro { KokoroVoice.shared.warmUp() }
+                }
         }
         .onChange(of: scenePhase) { _, phase in
             if phase == .active { AudioSession.configure() }
