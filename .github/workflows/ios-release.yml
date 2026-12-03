@@ -70,25 +70,23 @@ jobs:
             DEVELOPMENT_TEAM="$APPLE_TEAM_ID" CODE_SIGN_STYLE=Automatic \
             | tee "$RUNNER_TEMP/archive.log" | grep -E "error:|warning: .*(sign|provision)|ARCHIVE" || true
           test -d "$RUNNER_TEMP/App.xcarchive" || { tail -60 "$RUNNER_TEMP/archive.log"; exit 1; }
-      - name: Remove copies of static libraries from the app
-        # The speech engine (onnxruntime, sherpa-onnx) is a static library inside a .framework
-        # folder. It's already built into the app, but Xcode also copies the folder into
-        # Frameworks, and App Store Connect rejects that copy (ITMS-90208).
+      - name: Fix the speech engine's minimum iOS version
+        # The speech engine's frameworks (onnxruntime, SherpaOnnxC) say a different minimum
+        # iOS version in Info.plist than their program was built for, and App Store Connect
+        # rejects that (ITMS-90208). Set each Info.plist to match its program. Export re-signs them.
         run: |
           APP=$(ls -d "$RUNNER_TEMP"/App.xcarchive/Products/Applications/*.app)
           for fw in "$APP"/Frameworks/*.framework; do
             [ -d "$fw" ] || continue
-            bin="$fw/$(basename "$fw" .framework)"
-            echo "$(basename "$fw"): $(ls "$fw" | tr '\n' ' ')"
-            [ -f "$bin" ] && file "$bin"
-            # No program inside, or only a static library: nothing in it runs on its own.
-            if [ ! -f "$bin" ] || file "$bin" | grep -q "ar archive" || ! otool -l "$bin" 2>/dev/null | grep -q LC_ID_DYLIB; then
-              echo "Removing $(basename "$fw"): it's a static library already built into the app"
-              rm -rf "$fw"
-            fi
+            name=$(basename "$fw" .framework)
+            minos=$(vtool -show-build "$fw/$name" 2>/dev/null | awk '/minos/ {print $2; exit}')
+            [ -n "$minos" ] || minos=$(otool -l "$fw/$name" | awk '/LC_VERSION_MIN_IPHONEOS/ {f=1} f && /version/ {print $2; exit}')
+            old=$(/usr/libexec/PlistBuddy -c "Print :MinimumOSVersion" "$fw/Info.plist" 2>/dev/null || echo none)
+            echo "$name: program needs iOS $minos, Info.plist said $old"
+            [ -n "$minos" ] || continue
+            /usr/libexec/PlistBuddy -c "Set :MinimumOSVersion $minos" "$fw/Info.plist" 2>/dev/null \
+              || /usr/libexec/PlistBuddy -c "Add :MinimumOSVersion string $minos" "$fw/Info.plist"
           done
-          ls "$APP/Frameworks" 2>/dev/null || echo "No frameworks left to embed"
-          rmdir "$APP/Frameworks" 2>/dev/null || true
       - name: Sign and upload to TestFlight (Apple cloud signing)
         id: cloud
         continue-on-error: true
