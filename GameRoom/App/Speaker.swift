@@ -41,12 +41,12 @@ final class Speaker: NSObject, AVSpeechSynthesizerDelegate {
         guard !text.isEmpty, GameSettings.shared.voice != .off else { return }
         lastSpoken = text
         if useVoiceOver {
-            var message = AttributedString(text)
             // Queued lines wait their turn; the player's own taps cut in.
-            message.accessibilitySpeechQueueAnnouncement = !interrupt
+            let message = NSAttributedString(string: text,
+                                             attributes: [.accessibilitySpeechQueueAnnouncement: NSNumber(value: !interrupt)])
             pendingAnnouncements += 1
             lastAnnouncement = Date()
-            AccessibilityNotification.Announcement(message).post()
+            UIAccessibility.post(notification: .announcement, argument: message)
         } else {
             if interrupt, synth.isSpeaking { synth.stopSpeaking(at: .immediate) }
             let u = AVSpeechUtterance(string: text)
