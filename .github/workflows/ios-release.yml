@@ -79,7 +79,10 @@ jobs:
           for fw in "$APP"/Frameworks/*.framework; do
             [ -d "$fw" ] || continue
             bin="$fw/$(basename "$fw" .framework)"
-            if file "$bin" | grep -q "ar archive"; then
+            echo "$(basename "$fw"): $(ls "$fw" | tr '\n' ' ')"
+            [ -f "$bin" ] && file "$bin"
+            # No program inside, or only a static library: nothing in it runs on its own.
+            if [ ! -f "$bin" ] || file "$bin" | grep -q "ar archive" || ! otool -l "$bin" 2>/dev/null | grep -q LC_ID_DYLIB; then
               echo "Removing $(basename "$fw"): it's a static library already built into the app"
               rm -rf "$fw"
             fi
