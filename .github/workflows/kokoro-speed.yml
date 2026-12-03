@@ -1,0 +1,24 @@
+# Times the Kokoro voice on an Apple-chip Mac, to pick the fastest setup for iPhone.
+name: Kokoro speed test
+on:
+  workflow_dispatch:
+jobs:
+  speed:
+    runs-on: macos-15
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Get both model files
+        run: |
+          base=https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models
+          mkdir v
+          curl -sSL $base/kokoro-int8-en-v0_19.tar.bz2 | tar xj
+          curl -sSL $base/kokoro-en-v0_19.tar.bz2 | tar xj
+          cp kokoro-int8-en-v0_19/{model.int8.onnx,voices.bin,tokens.txt} v/
+          cp kokoro-en-v0_19/model.onnx v/
+          curl -sSL -o v/lexicon-en-us.txt $base/lexicon-en-us.txt
+          sysctl -n machdep.cpu.brand_string hw.ncpu
+      - name: Time them
+        run: |
+          python3 -m venv venv && venv/bin/pip install -q sherpa-onnx==2.0.3
+          venv/bin/python tools/kokoro/speed.py v 2>&1 | grep -v OOV
