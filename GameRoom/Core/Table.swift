@@ -25,7 +25,7 @@ public enum SoundCue: String, Codable, Sendable, CaseIterable {
     case cardShuffle, cardDeal, cardPlace, cardSlide
     case chips, coins, purchase
     case select, deselect, turn, error
-    case bust, bank, win, lose
+    case bust, bank, win, lose, uno
 }
 
 /// Something that happened, said out loud and shown in the game log.

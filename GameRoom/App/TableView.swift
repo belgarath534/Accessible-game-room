@@ -132,6 +132,10 @@ private struct Shortcut: ViewModifier {
         case "roll", "reroll": return "r"
         case "bank": return "b"
         case "best": return "k"
+        case "draw": return "d"
+        case "keep": return "p"
+        case "playDrawn": return .return
+        case "uno": return "u"
         default:
             if id.hasPrefix("keep"), let i = Int(id.dropFirst(4)), (0...8).contains(i) {
                 return KeyEquivalent(Character(String(i + 1)))

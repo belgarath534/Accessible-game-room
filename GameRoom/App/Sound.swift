@@ -20,6 +20,7 @@ enum SoundBank {
         .turn: ["ding"],
         .error: ["negative-sound"],
         .bank: ["handleCoins", "handleCoins2"],
+        .uno: ["chimes"],
     ]
 
     /// The file for a cue, using the player's jingle style for win, lose and bust.

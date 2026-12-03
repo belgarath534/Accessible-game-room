@@ -5,7 +5,8 @@ Board, card and dice games for everyone, built for VoiceOver first. Play against
 ## Games
 
 - **Farkle**: ready to play against 1 to 5 bots.
-- Coming soon: Yahtzee, Uno, Monopoly, Crazy Eights, Go Fish, Blackjack, Connect Four, Battleship.
+- **Uno**: ready to play against 1 to 5 bots, with Say Uno and catching players who forget.
+- Coming soon: Yahtzee, Monopoly, Crazy Eights, Go Fish, Blackjack, Connect Four, Battleship.
 
 ## How it plays
 
@@ -13,7 +14,7 @@ Board, card and dice games for everyone, built for VoiceOver first. Play against
 - Each thing you can do is one big button. Kept dice say "selected".
 - Two-finger double tap (Magic Tap) reads the status. The two-finger scrub asks to leave the table.
 - Scores, Describe table, Repeat and Game log buttons on every table.
-- Keyboard: 1 to 6 pick dice, R rolls, B banks, K keeps the best dice, S reads the status.
+- Keyboard: 1 to 6 pick dice, R rolls, B banks, K keeps the best dice, S reads the status. In Uno: D draws, U says Uno, Return plays a drawn card, P keeps it.
 - Music: 13 built-in songs (jazz, bossa nova, lofi, funk), a menu song you choose, and your own songs from the Files app. The music gets quieter while the game talks. You can also let Spotify or Apple Music keep playing under the game.
 
 ## What's in here

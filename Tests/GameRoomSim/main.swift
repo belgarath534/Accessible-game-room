@@ -59,11 +59,51 @@ for g in 0..<games {
 }
 print("Farkle: \(games) bot games, \(turnsTotal / games) actions per game on average, wins by seat \(wins), \(String(format: "%.1f", Date().timeIntervalSince(start)))s")
 
+// Uno
+check(Uno.fullDeck().count == 108, "Uno deck has \(Uno.fullDeck().count) cards")
+let unoGames = 3_000
+var unoActions = 0
+var unoWins = [Int](repeating: 0, count: 4)
+let unoStart = Date()
+for g in 0..<unoGames {
+    let players = 2 + g % 3
+    let seats = (0..<players).map { Seat(name: Catalog.botNames[$0], isBot: true) }
+    let game = Uno(seats: seats, seed: UInt64(g + 1))
+    check(game.hands.allSatisfy { $0.count == 7 }, "uno game \(g): deal")
+    var steps = 0
+    while !game.isOver {
+        let choice = game.botChoice()
+        let action = game.actions().first { $0.id == choice }
+        check(action?.isEnabled == true, "uno game \(g): bot chose '\(choice)' which is not allowed. \(game.status)")
+        if action?.isEnabled != true { break }
+        let events = game.perform(choice)
+        check(!events.isEmpty, "uno game \(g): '\(choice)' said nothing")
+        check(game.totalCards == 108, "uno game \(g): \(game.totalCards) cards after '\(choice)'")
+        steps += 1
+        if steps > 5_000 { check(false, "uno game \(g) never ended"); break }
+    }
+    unoActions += steps
+    check(game.winners.count == 1, "uno game \(g): winners \(game.winners)")
+    if players == 4 { for w in game.winners { unoWins[w] += 1 } }
+}
+print("Uno: \(unoGames) bot games, \(unoActions / unoGames) actions per game on average, 4-player wins by seat \(unoWins), \(String(format: "%.1f", Date().timeIntervalSince(unoStart)))s")
+
 // One game told out loud, so the wording can be read.
 let sample = Farkle(seats: [Seat(name: "You", isBot: false), Seat(name: "Ava", isBot: true)], seed: 42)
 var lines = 0
 while !sample.isOver && lines < 25 {
     for e in sample.perform(sample.botChoice()) where lines < 25 {
+        print("  \(e.text)\(e.sound.map { "  [\($0.rawValue)]" } ?? "")")
+        lines += 1
+    }
+}
+
+let unoSample = Uno(seats: [Seat(name: "You", isBot: false), Seat(name: "Ava", isBot: true), Seat(name: "Marcus", isBot: true)], seed: 7)
+print("Uno sample. \(unoSample.status)")
+print("  Your buttons: \(unoSample.actions().map { $0.label + ($0.isEnabled ? "" : " (can't play)") }.joined(separator: ", "))")
+lines = 0
+while !unoSample.isOver && lines < 30 {
+    for e in unoSample.perform(unoSample.botChoice()) where lines < 30 {
         print("  \(e.text)\(e.sound.map { "  [\($0.rawValue)]" } ?? "")")
         lines += 1
     }
