@@ -6,3 +6,4 @@
 - The Xcode project is generated from `project.yml` (XcodeGen). Don't commit an `.xcodeproj`.
 - Accessibility first: every change must work with VoiceOver, with no visual-only information.
 - Write user-facing text in plain, short sentences.
+- The app is free, always: no coins, no paywalls, no forced ads, no subscriptions. Never add anything that charges to play.
