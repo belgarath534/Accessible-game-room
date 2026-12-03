@@ -1,0 +1,38 @@
+# Puts the Kokoro voice files in a GitHub release, where the app downloads them
+# (only for players who choose the Kokoro voice). Also records a few sample lines.
+# Run it by hand once; run again only to change the voice files.
+name: Kokoro voice files
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TAG: kokoro-voice-1
+    steps:
+      - uses: actions/checkout@v4
+      - name: Get Kokoro (int8, English, 11 voices) and the English word list
+        run: |
+          base=https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models
+          curl -sSL -o k.tar.bz2 $base/kokoro-int8-en-v0_19.tar.bz2
+          tar xjf k.tar.bz2
+          mkdir voice
+          cp kokoro-int8-en-v0_19/{model.int8.onnx,voices.bin,tokens.txt,LICENSE} voice/
+          curl -sSL -o voice/lexicon-en-us.txt $base/lexicon-en-us.txt
+          ls -la voice
+          (cd voice && shasum -a 256 model.int8.onnx voices.bin tokens.txt lexicon-en-us.txt | tee ../checksums.txt)
+      - name: Speak sample lines
+        run: |
+          pip install -q sherpa-onnx==2.0.3 numpy
+          python tools/kokoro/sample.py voice samples | tee samples/timings.txt || python tools/kokoro/sample.py voice samples
+          ls -la samples
+      - name: Publish the release
+        run: |
+          gh release delete "$TAG" --yes --cleanup-tag 2>/dev/null || true
+          gh release create "$TAG" --title "Kokoro voice files" \
+            --notes "Voice files the app downloads when a player picks the Kokoro voice. Kokoro-82M by hexgrad (Apache 2.0), packaged by sherpa-onnx (Apache 2.0)." \
+            voice/model.int8.onnx voice/voices.bin voice/tokens.txt voice/lexicon-en-us.txt voice/LICENSE checksums.txt samples/*
