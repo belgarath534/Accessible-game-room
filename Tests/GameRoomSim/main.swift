@@ -88,6 +88,35 @@ for g in 0..<unoGames {
 }
 print("Uno: \(unoGames) bot games, \(unoActions / unoGames) actions per game on average, 4-player wins by seat \(unoWins), \(String(format: "%.1f", Date().timeIntervalSince(unoStart)))s")
 
+// Uno No Mercy
+check(UnoNoMercy.fullDeck().count == 168, "No Mercy deck has \(UnoNoMercy.fullDeck().count) cards")
+var nmActions = 0, nmMercy = 0, nmLastStanding = 0
+let nmStart = Date()
+let nmGames = 3_000
+for g in 0..<nmGames {
+    let players = 2 + g % 5
+    let seats = (0..<players).map { Seat(name: Catalog.botNames[$0], isBot: true) }
+    let game = UnoNoMercy(seats: seats, seed: UInt64(g + 1))
+    var steps = 0
+    while !game.isOver {
+        let choice = game.botChoice()
+        let action = game.actions().first { $0.id == choice }
+        check(action?.isEnabled == true, "no mercy game \(g): bot chose '\(choice)' which is not allowed. \(game.status)")
+        if action?.isEnabled != true { break }
+        let events = game.perform(choice)
+        check(!events.isEmpty, "no mercy game \(g): '\(choice)' said nothing")
+        check(game.totalCards == 168, "no mercy game \(g): \(game.totalCards) cards after '\(choice)'")
+        check(game.hands.allSatisfy { $0.count < UnoNoMercy.mercyLimit }, "no mercy game \(g): someone kept 25+ cards")
+        steps += 1
+        if steps > 5_000 { check(false, "no mercy game \(g) never ended"); break }
+    }
+    nmActions += steps
+    nmMercy += game.out.count
+    check(game.winners.count == 1, "no mercy game \(g): winners \(game.winners)")
+    if let w = game.winners.first, !game.hands[w].isEmpty { nmLastStanding += 1 }
+}
+print("Uno No Mercy: \(nmGames) bot games, \(nmActions / nmGames) actions per game, \(nmMercy) players knocked out by mercy, \(nmLastStanding) won by last one standing, \(String(format: "%.1f", Date().timeIntervalSince(nmStart)))s")
+
 // One game told out loud, so the wording can be read.
 let sample = Farkle(seats: [Seat(name: "You", isBot: false), Seat(name: "Ava", isBot: true)], seed: 42)
 var lines = 0
@@ -104,6 +133,16 @@ print("  Your buttons: \(unoSample.actions().map { $0.label + ($0.isEnabled ? ""
 lines = 0
 while !unoSample.isOver && lines < 30 {
     for e in unoSample.perform(unoSample.botChoice()) where lines < 30 {
+        print("  \(e.text)\(e.sound.map { "  [\($0.rawValue)]" } ?? "")")
+        lines += 1
+    }
+}
+
+let nmSample = UnoNoMercy(seats: [Seat(name: "You", isBot: false), Seat(name: "Ava", isBot: true), Seat(name: "Marcus", isBot: true)], seed: 11)
+print("No Mercy sample. \(nmSample.status)")
+lines = 0
+while !nmSample.isOver && lines < 40 {
+    for e in nmSample.perform(nmSample.botChoice()) where lines < 40 {
         print("  \(e.text)\(e.sound.map { "  [\($0.rawValue)]" } ?? "")")
         lines += 1
     }

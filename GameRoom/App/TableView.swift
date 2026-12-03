@@ -132,7 +132,7 @@ private struct Shortcut: ViewModifier {
         case "roll", "reroll": return "r"
         case "bank": return "b"
         case "best": return "k"
-        case "draw": return "d"
+        case "draw", "take": return "d"
         case "keep": return "p"
         case "playDrawn": return .return
         case "uno": return "u"

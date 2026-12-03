@@ -6,6 +6,7 @@ Board, card and dice games for everyone, built for VoiceOver first. Play against
 
 - **Farkle**: ready to play against 1 to 5 bots.
 - **Uno**: ready to play against 1 to 5 bots, with Say Uno and catching players who forget.
+- **Uno No Mercy**: the 168-card version. Stacking, 7 swaps, 0 passes, Skip Everyone, Discard All, Color Roulette, draw until you can play, and the 25-card mercy rule.
 - Coming soon: Yahtzee, Monopoly, Crazy Eights, Go Fish, Blackjack, Connect Four, Battleship.
 
 ## How it plays
