@@ -1,0 +1,34 @@
+# Lists the team's signing certificates, and can revoke the old ones that
+# GitHub builds made (named "Created via API"). Run by hand.
+name: Signing certificates
+on:
+  workflow_dispatch:
+    inputs:
+      prune:
+        description: Revoke old certificates made by GitHub builds
+        type: boolean
+        default: false
+jobs:
+  certs:
+    runs-on: ubuntu-latest
+    env:
+      APP_STORE_CONNECT_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: belgarath534/iOS-certificates
+          token: ${{ secrets.PRIVATE_REPO_TOKEN }}
+          path: .certs
+          fetch-depth: 0
+      - run: |
+          python3 -m venv /tmp/ascenv
+          /tmp/ascenv/bin/pip install --quiet pyjwt cryptography requests
+          /tmp/ascenv/bin/python tools/signing/asc.py pick-key .certs
+      - name: List
+        run: /tmp/ascenv/bin/python -u tools/signing/asc.py certs
+      - name: Revoke old build certificates
+        if: inputs.prune
+        run: |
+          /tmp/ascenv/bin/python -u tools/signing/asc.py prune-ci-certs
+          /tmp/ascenv/bin/python -u tools/signing/asc.py certs

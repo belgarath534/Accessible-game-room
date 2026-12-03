@@ -197,7 +197,43 @@ def note():
     print("TestFlight note set")
 
 
+def certificates():
+    """Every signing certificate on the team, oldest first."""
+    found = call("GET", "/certificates?limit=200&fields[certificates]=name,displayName,certificateType,expirationDate")["data"]
+    return sorted(found, key=lambda c: c["attributes"]["expirationDate"] or "")
+
+
+def list_certs():
+    for c in certificates():
+        a = c["attributes"]
+        print(f"{a['certificateType']:<22} expires {a['expirationDate'][:10]}  {a['displayName'] or ''}  |  {a['name']}")
+
+
+def prune_ci_certs():
+    """Each build on a fresh GitHub Mac makes Xcode create a new development certificate, which is
+    useless once that Mac is gone. Apple allows only a few, so revoke the ones Xcode made through the
+    API (named "Created via API") that are more than two hours old. Certificates made on a real Mac
+    have the person's or computer's name and are never touched."""
+    import datetime
+    now = datetime.datetime.now(datetime.timezone.utc)
+    for c in certificates():
+        a = c["attributes"]
+        if a["certificateType"] not in ("DEVELOPMENT", "IOS_DEVELOPMENT"):
+            continue
+        if "Created via API" not in (a.get("displayName") or "") + (a.get("name") or ""):
+            continue
+        expires = datetime.datetime.fromisoformat(a["expirationDate"].replace("Z", "+00:00"))
+        made = expires - datetime.timedelta(days=365)
+        if now - made < datetime.timedelta(hours=2):
+            continue
+        try:
+            call("DELETE", f"/certificates/{c['id']}")
+            print("Revoked old build certificate:", a["name"], "made about", made.date())
+        except Exception as e:
+            print("could not revoke:", e)
+
+
 if __name__ == "__main__":
     cmd = sys.argv[1]
     {"pick-key": lambda: pick_key(sys.argv[2]), "prepare": prepare, "temp-cert": lambda: temp_cert(sys.argv[2]),
-     "cleanup": cleanup, "note": note}[cmd]()
+     "cleanup": cleanup, "note": note, "certs": list_certs, "prune-ci-certs": prune_ci_certs}[cmd]()
