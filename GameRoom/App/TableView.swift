@@ -30,7 +30,7 @@ struct TableView: View {
                             .foregroundStyle(.secondary)
                     } else {
                         ForEach(model.actions) { action in
-                            ActionButton(action: action) { model.tap(action) }
+                            ActionButton(action: action) { model.tap($0) }
                         }
                     }
 
@@ -89,7 +89,7 @@ struct TableView: View {
 /// One thing the player can do, as a large button.
 private struct ActionButton: View {
     let action: GameAction
-    let perform: () -> Void
+    let perform: (GameAction) -> Void
 
     private var isOn: Bool {
         if case .toggle(let on) = action.kind { return on }
@@ -97,7 +97,7 @@ private struct ActionButton: View {
     }
 
     var body: some View {
-        Button(action: perform) {
+        Button { perform(action) } label: {
             HStack {
                 Text(action.label)
                 Spacer()
@@ -111,6 +111,11 @@ private struct ActionButton: View {
         .disabled(!action.isEnabled)
         .accessibilityHint(action.hint ?? "")
         .accessibilityAddTraits(isOn ? .isSelected : [])
+        .accessibilityActions {
+            ForEach(action.subactions) { sub in
+                Button(sub.label) { perform(sub) }
+            }
+        }
         .modifier(Shortcut(id: action.id))
     }
 }

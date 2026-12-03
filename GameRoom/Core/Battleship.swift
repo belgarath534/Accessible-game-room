@@ -9,7 +9,7 @@ public final class Battleship: TableGame {
     Each side hides five ships on a grid of 10 rows, A to J, and 10 columns, 1 to 10.
     The ships are: Carrier, 5 squares. Battleship, 4. Cruiser, 3. Submarine, 3. Destroyer, 2.
     Before the battle, your ships are placed for you. Shuffle them until you like the spots, then start.
-    Take turns firing one shot. Choose a row, then a column. You hear a splash for a miss, or an explosion for a hit.
+    Take turns firing one shot. Choose a row, then a column. Or, with VoiceOver, swipe up or down on a row to pick a square, and double tap to fire. You hear a splash for a miss, or an explosion for a hit.
     When every square of a ship is hit, it sinks, and its name is called out.
     Sink all five enemy ships to win.
     Describe table reads your fleet, where you've been hit, and every shot you've fired.
@@ -186,9 +186,11 @@ public final class Battleship: TableGame {
         }
         var list: [GameAction] = (0..<Self.size).map { r in
             let open = (0..<Self.size).filter { !shots[seat].contains(r * Self.size + $0) }.count
+            let squares = (0..<Self.size).map { r * Self.size + $0 }.filter { !shots[seat].contains($0) }
             return GameAction(id: "row:\(r)", label: "Row \(Self.rowName(r)), \(open) open",
-                              hint: rowSummary(r, by: seat).capitalizedFirst + ".",
-                              isEnabled: open > 0)
+                              hint: rowSummary(r, by: seat).capitalizedFirst + ". Swipe up or down to fire at a square right away.",
+                              isEnabled: open > 0,
+                              subactions: squares.map { GameAction(id: "fire:\($0)", label: "Fire at \(Self.name(of: $0))") })
         }
         list.append(GameAction(id: "random", label: "Fire at a random square"))
         return list
@@ -196,6 +198,12 @@ public final class Battleship: TableGame {
 
     @discardableResult
     public func perform(_ actionID: String) -> [GameEvent] {
+        // A square fired at straight from a row's VoiceOver actions.
+        if actionID.hasPrefix("fire:"), let seat = currentSeat, started, let cell = Int(actionID.dropFirst(5)),
+           (0..<(Self.size * Self.size)).contains(cell) {
+            if shots[seat].contains(cell) { return [GameEvent("Already fired at \(Self.name(of: cell)).", sound: .error)] }
+            return fire(at: cell, seat: seat)
+        }
         guard let seat = currentSeat,
               let action = actions().first(where: { $0.id == actionID }) else {
             return [GameEvent("You can't do that right now.", sound: .error)]

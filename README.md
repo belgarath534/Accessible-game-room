@@ -8,7 +8,7 @@ Board, card and dice games for everyone, built for VoiceOver first. Play against
 - **Uno**: ready to play against 1 to 5 bots, with Say Uno and catching players who forget.
 - **Uno No Mercy**: the 168-card version. Stacking, 7 swaps, 0 passes, Skip Everyone, Discard All, Color Roulette, draw until you can play, and the 25-card mercy rule.
 - **Yahtzee**: full score card, upper bonus, Yahtzee bonus and joker rules, against 1 to 5 bots.
-- **Battleship**: against a smart bot, with its own battle soundtrack, cannon fire, splashes and explosions. Aim with a row button then a column button.
+- **Battleship**: against a smart bot, with its own battle soundtrack, cannon fire, splashes and explosions. Aim with a row button then a column button, or swipe up or down on a row with VoiceOver and fire at a square right away.
 - Coming soon: Monopoly, Crazy Eights, Go Fish, Blackjack, Connect Four.
 
 ## How it plays

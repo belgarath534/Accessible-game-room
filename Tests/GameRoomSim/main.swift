@@ -239,6 +239,14 @@ while !bSample.isOver && lines < 20 {
     }
 }
 print("  Buttons now: \(bSample.actions().map(\.label).joined(separator: ", "))")
+if let rowA = bSample.actions().first, let firstSquare = rowA.subactions.first {
+    print("  Row A swipe actions: \(rowA.subactions.map(\.label).joined(separator: ", "))")
+    if !bSample.isOver, let seat = bSample.currentSeat, !bSample.seats[seat].isBot {
+        let before = bSample.shots[seat].count
+        print("  " + bSample.perform(firstSquare.id).map(\.text).joined(separator: " "))
+        check(bSample.shots[seat].count == before + 1, "firing from a row action fires one shot")
+    }
+}
 print(bSample.tableDescription)
 
 if failures > 0 {

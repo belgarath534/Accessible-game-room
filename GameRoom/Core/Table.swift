@@ -58,13 +58,18 @@ public struct GameAction: Equatable, Identifiable, Sendable {
     public var kind: Kind
     /// Shown but cannot be pressed yet (for example Roll before keeping a die).
     public var isEnabled: Bool
+    /// Shortcuts on this button: VoiceOver lists them when you swipe up or down
+    /// (for example each open square of a Battleship row). Each one is performed like an action.
+    public var subactions: [GameAction]
 
-    public init(id: String, label: String, hint: String? = nil, kind: Kind = .button, isEnabled: Bool = true) {
+    public init(id: String, label: String, hint: String? = nil, kind: Kind = .button, isEnabled: Bool = true,
+                subactions: [GameAction] = []) {
         self.id = id
         self.label = label
         self.hint = hint
         self.kind = kind
         self.isEnabled = isEnabled
+        self.subactions = subactions
     }
 }
 
