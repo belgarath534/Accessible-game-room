@@ -161,6 +161,32 @@ for g in 0..<yGames {
 let yPlayers = (0..<yGames).reduce(0) { $0 + 2 + $1 % 3 }
 print("Yahtzee: \(yGames) bot games, average bot score \(yTotals / yPlayers), Yahtzee scored by \(yYahtzees * 100 / yPlayers)% of players, upper bonus \(yBonus * 100 / yPlayers)%, \(yActions / yGames) actions per game, \(String(format: "%.1f", Date().timeIntervalSince(yStart)))s")
 
+// Battleship
+var bShots = 0, bActions = 0
+let bStart = Date()
+let bGames = 2_000
+for g in 0..<bGames {
+    let game = Battleship(seats: [Seat(name: "Ava", isBot: true), Seat(name: "Marcus", isBot: true)], seed: UInt64(g + 1))
+    for side in 0..<2 {
+        let cells = game.ships[side].flatMap(\.cells)
+        check(cells.count == 17 && Set(cells).count == 17, "battleship game \(g): fleet overlaps")
+    }
+    var steps = 0
+    while !game.isOver {
+        let choice = game.botChoice()
+        let action = game.actions().first { $0.id == choice }
+        check(action?.isEnabled == true, "battleship game \(g): bot chose '\(choice)' which is not allowed. \(game.status)")
+        if action?.isEnabled != true { break }
+        check(!game.perform(choice).isEmpty, "battleship game \(g): '\(choice)' said nothing")
+        steps += 1
+        if steps > 1_000 { check(false, "battleship game \(g) never ended"); break }
+    }
+    bActions += steps
+    check(game.winners.count == 1, "battleship game \(g): winners \(game.winners)")
+    if let w = game.winners.first { bShots += game.shots[w].count }
+}
+print("Battleship: \(bGames) bot games, the winner needed \(bShots / bGames) shots on average (random would need about 96), \(String(format: "%.1f", Date().timeIntervalSince(bStart)))s")
+
 // One game told out loud, so the wording can be read.
 let sample = Farkle(seats: [Seat(name: "You", isBot: false), Seat(name: "Ava", isBot: true)], seed: 42)
 var lines = 0
@@ -201,6 +227,19 @@ while !ySample.isOver && lines < 24 {
         lines += 1
     }
 }
+
+let bSample = Battleship(seats: [Seat(name: "You", isBot: false), Seat(name: "Ava", isBot: true)], seed: 3)
+print("Battleship sample. \(bSample.status)")
+print("  Buttons: \(bSample.actions().map(\.label).joined(separator: ", "))")
+lines = 0
+while !bSample.isOver && lines < 20 {
+    for e in bSample.perform(bSample.botChoice()) where lines < 20 {
+        print("  \(e.text)\(e.sound.map { "  [\($0.rawValue)]" } ?? "")")
+        lines += 1
+    }
+}
+print("  Buttons now: \(bSample.actions().map(\.label).joined(separator: ", "))")
+print(bSample.tableDescription)
 
 if failures > 0 {
     print("\(failures) problem(s) found")

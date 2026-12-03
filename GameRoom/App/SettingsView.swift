@@ -94,6 +94,7 @@ struct MusicView: View {
     @AppStorage("musicVolume") private var musicVolume = 0.35
     @AppStorage("builtInMusic") private var builtInMusic = true
     @AppStorage("mySongs") private var mySongs = true
+    @AppStorage("gameSoundtracks") private var gameSoundtracks = true
     @AppStorage("menuSong") private var menuSong = "Coffee House Bump"
     @State private var picking = false
     @State private var message: String?
@@ -126,10 +127,11 @@ struct MusicView: View {
                     }
                     Toggle("Play built-in songs at tables", isOn: $builtInMusic)
                     Toggle("Play my songs at tables", isOn: $mySongs)
+                    Toggle("Games play their own music", isOn: $gameSoundtracks)
                 } header: {
                     Text("What plays")
                 } footer: {
-                    Text("The menu song loops on the menus. At a table, the songs you turn on here play one after another.")
+                    Text("The menu song loops on the menus. At a table, the songs you turn on here play one after another. Some games, like Battleship, have their own music.")
                 }
 
                 Section {

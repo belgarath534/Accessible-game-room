@@ -12,6 +12,9 @@ All sounds here are CC0 (public domain). Credit is not required, but it is liste
 
 All files converted to AAC (.m4a), 44.1 kHz stereo, for iPhone.
 
+- battleship (cannon fire, hits, splash, ship sunk): "Battle at Sea" by Thimras. https://opengameart.org/content/battle-at-sea
+- battleship/sonar: "Sonar Ping" by Spiceman. https://opengameart.org/content/sonar-ping
+
 # Music credits
 
 All songs are CC0 (public domain) from OpenGameArt. Volumes were evened out and the files converted to AAC.
@@ -29,3 +32,11 @@ All songs are CC0 (public domain) from OpenGameArt. Volumes were evened out and 
 - Funked Up, by Joth. https://opengameart.org/content/funked-up
 - 8 Bit Bossa, by Joth. https://opengameart.org/content/bossa-nova
 - Buy Something, by CleytonKauffman. https://opengameart.org/content/shop-theme
+
+## Battleship soundtrack (CC0, OpenGameArt)
+
+- War Theme and Militaristic March, by Spring Spring. https://opengameart.org/content/war-theme and https://opengameart.org/content/some-militaristic-tune
+- Epic Boss Battle, by Juhani Junkala (SubspaceAudio). https://opengameart.org/content/boss-battle-music
+- Battle Theme A and Heavy Concept, by cynicmusic. https://opengameart.org/content/battle-theme-a and https://opengameart.org/content/dramatic-boss-encounter
+- Enemy Ship Approaching, by yd. https://opengameart.org/content/enemy-ship-approaching
+- Massive Battle, by Eldritch Grim. https://opengameart.org/content/massive-battle

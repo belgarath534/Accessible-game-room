@@ -47,6 +47,8 @@ final class GameSettings: ObservableObject {
     @AppStorage("builtInMusic") var builtInMusic = true
     /// Play the player's own songs at tables.
     @AppStorage("mySongs") var mySongs = true
+    /// Games with their own music (like Battleship) play it instead of the normal playlist.
+    @AppStorage("gameSoundtracks") var gameSoundtracks = true
     /// The song that loops on the menus.
     @AppStorage("menuSong") var menuSong = "Coffee House Bump"
     /// Which set of win, lose and Farkle jingles plays.

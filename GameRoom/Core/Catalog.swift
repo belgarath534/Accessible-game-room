@@ -11,6 +11,8 @@ public struct GameInfo: Identifiable, Sendable {
     public var maxPlayers: Int
     /// False while the game is still being built. It is listed as "coming soon".
     public var isReady: Bool
+    /// Folder in GameRoom/Music with this game's own songs, or nil to use the normal playlist.
+    public var soundtrack: String? = nil
     let make: @Sendable ([Seat], UInt64?) -> TableGame
 
     public func start(seats: [Seat], seed: UInt64? = nil) -> TableGame { make(seats, seed) }
@@ -35,7 +37,10 @@ public enum Catalog {
         soon("gofish", "Go Fish", "Ask for cards and collect sets of four."),
         soon("blackjack", "Blackjack", "Get closer to 21 than the dealer without going over."),
         soon("connect4", "Connect Four", "Drop pieces and line up four in a row."),
-        soon("battleship", "Battleship", "Find and sink the other fleet."),
+        GameInfo(id: "battleship", title: Battleship.title, summary: Battleship.summary, rules: Battleship.rules,
+                 minPlayers: Battleship.minPlayers, maxPlayers: Battleship.maxPlayers, isReady: true,
+                 soundtrack: "Battleship",
+                 make: { Battleship(seats: $0, seed: $1) }),
     ]
 
     private static func soon(_ id: String, _ title: String, _ summary: String) -> GameInfo {

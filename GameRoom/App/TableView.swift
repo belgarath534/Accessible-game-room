@@ -73,7 +73,7 @@ struct TableView: View {
             .sheet(isPresented: $showLog) { LogView(lines: model.log) }
             .sheet(isPresented: $showRules) { RulesView(info: model.info) }
             .onAppear {
-                Music.shared.enter(.table)
+                Music.shared.enter(.table, soundtrack: model.info.soundtrack)
                 model.begin()
             }
         }
@@ -136,9 +136,18 @@ private struct Shortcut: ViewModifier {
         case "keep": return "p"
         case "playDrawn": return .return
         case "uno": return "u"
+        case "random": return "r"
+        case "back": return .delete
+        case "start": return .return
         default:
             if id.hasPrefix("keep"), let i = Int(id.dropFirst(4)), (0...8).contains(i) {
                 return KeyEquivalent(Character(String(i + 1)))
+            }
+            if id.hasPrefix("row:"), let r = Int(id.dropFirst(4)), (0...9).contains(r) {
+                return KeyEquivalent(Array("abcdefghij")[r])
+            }
+            if id.hasPrefix("col:"), let c = Int(id.dropFirst(4)), (0...9).contains(c) {
+                return KeyEquivalent(Character(String((c + 1) % 10)))
             }
             return nil
         }

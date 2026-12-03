@@ -21,6 +21,11 @@ enum SoundBank {
         .error: ["negative-sound"],
         .bank: ["handleCoins", "handleCoins2"],
         .uno: ["chimes"],
+        .cannon: ["cannon-fire-1", "cannon-fire-2"],
+        .hit: ["cannon-hit-1", "cannon-hit-2"],
+        .splash: ["splash"],
+        .sunk: ["ship-sunk"],
+        .sonar: ["sonar"],
     ]
 
     /// The file for a cue, using the player's jingle style for win, lose and bust.

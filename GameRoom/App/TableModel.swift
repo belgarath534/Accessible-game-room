@@ -67,7 +67,17 @@ final class TableModel: ObservableObject {
 
     private func show(_ events: [GameEvent], fromBot: Bool) {
         for (i, e) in events.enumerated() {
-            if let cue = e.sound { Effects.shared.play(cue) }
+            if let cue = e.sound {
+                // A shot lands a moment after the cannon fires.
+                if [.hit, .splash, .sunk].contains(cue) {
+                    Task { @MainActor in
+                        try? await Task.sleep(nanoseconds: 900_000_000)
+                        Effects.shared.play(cue)
+                    }
+                } else {
+                    Effects.shared.play(cue)
+                }
+            }
             let pickingDice = e.sound == .select || e.sound == .deselect
             // Bots picking up dice one by one is a lot of talking, so only the result is spoken.
             if fromBot && pickingDice && !GameSettings.shared.verboseBots { continue }

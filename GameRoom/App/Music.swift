@@ -21,6 +21,8 @@ final class Music: NSObject, ObservableObject, AVAudioPlayerDelegate {
     private var ducked = false
     private var order: [URL] = []
     private var place: Place = .menu
+    /// The game's own songs folder (inside GameRoom/Music), when the table has one.
+    private var soundtrack: String?
 
     /// Where added songs are copied, so they still work if the original file moves.
     static var folder: URL {
@@ -60,8 +62,18 @@ final class Music: NSObject, ObservableObject, AVAudioPlayerDelegate {
             ?? builtIn.first
     }
 
+    /// A game's own songs, for example the battle music in Battleship.
+    func soundtrackSongs(_ folder: String) -> [URL] {
+        (Bundle.main.urls(forResourcesWithExtension: "m4a", subdirectory: "Music/\(folder)") ?? [])
+            .sorted { $0.lastPathComponent < $1.lastPathComponent }
+    }
+
     /// What plays at a table.
     var playlist: [URL] {
+        if let soundtrack, GameSettings.shared.gameSoundtracks {
+            let songs = soundtrackSongs(soundtrack)
+            if !songs.isEmpty { return songs }
+        }
         var list: [URL] = []
         if GameSettings.shared.builtInMusic { list += builtIn }
         if GameSettings.shared.mySongs { list += songs }
@@ -71,9 +83,10 @@ final class Music: NSObject, ObservableObject, AVAudioPlayerDelegate {
     // MARK: Where the player is
 
     /// Called by the menus and the table screens.
-    func enter(_ newPlace: Place) {
-        guard newPlace != place || player == nil else { return }
+    func enter(_ newPlace: Place, soundtrack newSoundtrack: String? = nil) {
+        guard newPlace != place || newSoundtrack != soundtrack || player == nil else { return }
         place = newPlace
+        soundtrack = newPlace == .table ? newSoundtrack : nil
         player?.stop()
         player = nil
         order = []
