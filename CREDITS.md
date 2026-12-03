@@ -40,3 +40,9 @@ All songs are CC0 (public domain) from OpenGameArt. Volumes were evened out and 
 - Battle Theme A and Heavy Concept, by cynicmusic. https://opengameart.org/content/battle-theme-a and https://opengameart.org/content/dramatic-boss-encounter
 - Enemy Ship Approaching, by yd. https://opengameart.org/content/enemy-ship-approaching
 - Massive Battle, by Eldritch Grim. https://opengameart.org/content/massive-battle
+
+## Kokoro voice (Apache 2.0)
+
+- Kokoro-82M voice model, by hexgrad. https://huggingface.co/hexgrad/Kokoro-82M
+- sherpa-onnx, which runs it on the phone and made the English word list, by k2-fsa (Xiaomi). https://github.com/k2-fsa/sherpa-onnx
+- The voice files are downloaded from this repository's "kokoro-voice-1" release, made by the "Kokoro voice files" workflow.
