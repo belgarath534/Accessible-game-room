@@ -1,0 +1,82 @@
+import AVFoundation
+import UIKit
+
+/// Says game events out loud: through VoiceOver when it's running (so it uses the
+/// player's own VoiceOver voice and speed), otherwise with the iPhone's voice.
+@MainActor
+final class Speaker: NSObject, AVSpeechSynthesizerDelegate {
+    static let shared = Speaker()
+
+    private let synth = AVSpeechSynthesizer()
+    private var pendingAnnouncements = 0
+    private var lastAnnouncement = Date.distantPast
+    private(set) var lastSpoken = ""
+
+    override init() {
+        super.init()
+        synth.delegate = self
+        NotificationCenter.default.addObserver(forName: UIAccessibility.announcementDidFinishNotification,
+                                               object: nil, queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated {
+                guard let self else { return }
+                self.pendingAnnouncements = max(0, self.pendingAnnouncements - 1)
+                Music.shared.setDucked(self.isSpeaking)
+            }
+        }
+    }
+
+    private var useVoiceOver: Bool {
+        GameSettings.shared.voice == .automatic && UIAccessibility.isVoiceOverRunning
+    }
+
+    /// True while something is still being read.
+    var isSpeaking: Bool {
+        if synth.isSpeaking { return true }
+        // VoiceOver doesn't always report the end of an announcement, so give up after a while.
+        return pendingAnnouncements > 0 && Date().timeIntervalSince(lastAnnouncement) < 6
+    }
+
+    /// Speak a line. `interrupt` cuts off whatever is being said (used for the player's own taps).
+    func say(_ text: String, interrupt: Bool = false) {
+        guard !text.isEmpty, GameSettings.shared.voice != .off else { return }
+        lastSpoken = text
+        if useVoiceOver {
+            var message = AttributedString(text)
+            // Queued lines wait their turn; the player's own taps cut in.
+            message.accessibilitySpeechQueueAnnouncement = !interrupt
+            pendingAnnouncements += 1
+            lastAnnouncement = Date()
+            AccessibilityNotification.Announcement(message).post()
+        } else {
+            if interrupt, synth.isSpeaking { synth.stopSpeaking(at: .immediate) }
+            let u = AVSpeechUtterance(string: text)
+            u.rate = Float(AVSpeechUtteranceMinimumSpeechRate
+                           + (AVSpeechUtteranceMaximumSpeechRate - AVSpeechUtteranceMinimumSpeechRate) * Float(GameSettings.shared.speechRate))
+            u.volume = Float(GameSettings.shared.voiceVolume)
+            synth.speak(u)
+        }
+        Music.shared.setDucked(true)
+    }
+
+    func stop() {
+        if synth.isSpeaking { synth.stopSpeaking(at: .immediate) }
+        pendingAnnouncements = 0
+        Music.shared.setDucked(false)
+    }
+
+    /// Waits until nothing is being read (or a few seconds pass), so bots don't talk over each other.
+    func waitUntilQuiet(timeout: Double = 8) async {
+        let end = Date().addingTimeInterval(timeout)
+        while isSpeaking && Date() < end {
+            try? await Task.sleep(nanoseconds: 100_000_000)
+        }
+    }
+
+    nonisolated func speechSynthesizer(_ s: AVSpeechSynthesizer, didFinish u: AVSpeechUtterance) {
+        Task { @MainActor in Music.shared.setDucked(self.isSpeaking) }
+    }
+
+    nonisolated func speechSynthesizer(_ s: AVSpeechSynthesizer, didCancel u: AVSpeechUtterance) {
+        Task { @MainActor in Music.shared.setDucked(self.isSpeaking) }
+    }
+}

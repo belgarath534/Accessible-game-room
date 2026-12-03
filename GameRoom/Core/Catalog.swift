@@ -1,0 +1,41 @@
+import Foundation
+
+/// Every game in the room, in the order the game list shows them.
+/// To add a game: write a class that follows TableGame, then add it here.
+public struct GameInfo: Identifiable, Sendable {
+    public var id: String
+    public var title: String
+    public var summary: String
+    public var rules: String
+    public var minPlayers: Int
+    public var maxPlayers: Int
+    /// False while the game is still being built. It is listed as "coming soon".
+    public var isReady: Bool
+    let make: @Sendable ([Seat], UInt64?) -> TableGame
+
+    public func start(seats: [Seat], seed: UInt64? = nil) -> TableGame { make(seats, seed) }
+}
+
+public enum Catalog {
+    public static let games: [GameInfo] = [
+        GameInfo(id: "farkle", title: Farkle.title, summary: Farkle.summary, rules: Farkle.rules,
+                 minPlayers: Farkle.minPlayers, maxPlayers: Farkle.maxPlayers, isReady: true,
+                 make: { Farkle(seats: $0, seed: $1) }),
+        soon("yahtzee", "Yahtzee", "Roll five dice three times and fill your score card."),
+        soon("uno", "Uno", "Match the color or number. Skip, reverse, draw two and wild draw four."),
+        soon("monopoly", "Monopoly", "Buy streets, build houses and hotels, and bankrupt everyone else."),
+        soon("crazy8", "Crazy Eights", "Classic card game. Eights are wild."),
+        soon("gofish", "Go Fish", "Ask for cards and collect sets of four."),
+        soon("blackjack", "Blackjack", "Get closer to 21 than the dealer without going over."),
+        soon("connect4", "Connect Four", "Drop pieces and line up four in a row."),
+        soon("battleship", "Battleship", "Find and sink the other fleet."),
+    ]
+
+    private static func soon(_ id: String, _ title: String, _ summary: String) -> GameInfo {
+        GameInfo(id: id, title: title, summary: summary, rules: "Coming soon.", minPlayers: 2, maxPlayers: 4,
+                 isReady: false, make: { seats, seed in Farkle(seats: seats, seed: seed) })
+    }
+
+    /// Names for bot players.
+    public static let botNames = ["Ava", "Marcus", "Lily", "Diego", "Nora", "Theo", "Maya", "Sam", "Zoe", "Leo"]
+}

@@ -1,0 +1,32 @@
+# Accessible Game Room, native iPhone version.
+# "Game Room check" play-tests the games and builds the app without signing.
+# TestFlight (signing, App Store Connect) gets added when the game is ready to ship.
+workflows:
+  game-room-check:
+    name: Game Room check (no signing)
+    instance_type: mac_mini_m2
+    max_build_duration: 60
+    environment:
+      xcode: latest
+    scripts:
+      - name: Play-test the games with bots (fast, no sound)
+        script: |
+          swift run -c release GameRoomSim
+      - name: Make the Xcode project
+        script: |
+          brew install xcodegen
+          xcodegen generate
+      - name: Build the app for iPhone (unsigned)
+        script: |
+          set -o pipefail
+          xcodebuild \
+            -project AccessibleGameRoom.xcodeproj \
+            -scheme AccessibleGameRoom \
+            -configuration Release \
+            -destination "generic/platform=iOS" \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            clean build 2>&1 | tee /tmp/xcodebuild.log | grep -E "error:|BUILD (SUCCEEDED|FAILED)"
+    artifacts:
+      - /tmp/xcodebuild.log
