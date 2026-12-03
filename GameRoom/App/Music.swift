@@ -1,12 +1,18 @@
 import AVFoundation
 import Foundation
 
-/// Background music. The player adds their own songs (from the Files app) and they play
-/// in a loop under the game. The music gets quieter while something is being said.
+/// Background music.
+/// - On the menus, one menu song loops (the player can choose which).
+/// - At a table, a playlist plays: the built-in songs and/or the player's own songs.
+/// - The music gets quieter while something is being said.
 @MainActor
 final class Music: NSObject, ObservableObject, AVAudioPlayerDelegate {
     static let shared = Music()
 
+    enum Place { case menu, table }
+
+    /// Songs that come with the game (GameRoom/Music).
+    let builtIn: [URL]
     /// Songs the player added, in the order they were added.
     @Published private(set) var songs: [URL] = []
     @Published private(set) var nowPlaying: URL?
@@ -14,6 +20,7 @@ final class Music: NSObject, ObservableObject, AVAudioPlayerDelegate {
     private var player: AVAudioPlayer?
     private var ducked = false
     private var order: [URL] = []
+    private var place: Place = .menu
 
     /// Where added songs are copied, so they still work if the original file moves.
     static var folder: URL {
@@ -24,6 +31,8 @@ final class Music: NSObject, ObservableObject, AVAudioPlayerDelegate {
     }
 
     override init() {
+        builtIn = (Bundle.main.urls(forResourcesWithExtension: "m4a", subdirectory: "Music") ?? [])
+            .sorted { $0.lastPathComponent < $1.lastPathComponent }
         super.init()
         reload()
     }
@@ -43,6 +52,94 @@ final class Music: NSObject, ObservableObject, AVAudioPlayerDelegate {
         url.deletingPathExtension().lastPathComponent
     }
 
+    /// The song that loops on the menus.
+    var menuSong: URL? {
+        let name = GameSettings.shared.menuSong
+        return builtIn.first { Self.title(of: $0) == name }
+            ?? songs.first { Self.title(of: $0) == name }
+            ?? builtIn.first
+    }
+
+    /// What plays at a table.
+    var playlist: [URL] {
+        var list: [URL] = []
+        if GameSettings.shared.builtInMusic { list += builtIn }
+        if GameSettings.shared.mySongs { list += songs }
+        return list
+    }
+
+    // MARK: Where the player is
+
+    /// Called by the menus and the table screens.
+    func enter(_ newPlace: Place) {
+        guard newPlace != place || player == nil else { return }
+        place = newPlace
+        player?.stop()
+        player = nil
+        order = []
+        start()
+    }
+
+    func start() {
+        guard GameSettings.shared.musicOn else { return }
+        if player?.isPlaying == true { return }
+        playNext()
+    }
+
+    func stop() {
+        player?.stop()
+        player = nil
+        nowPlaying = nil
+    }
+
+    func skip() {
+        player?.stop()
+        player = nil
+        if place == .menu { place = .table } // skipping on the menu starts the playlist
+        playNext()
+    }
+
+    /// Plays one song now, then carries on with the playlist.
+    func play(_ url: URL) {
+        player?.stop()
+        player = nil
+        place = .table
+        let rest = playlist.filter { $0 != url }
+        order = [url] + (GameSettings.shared.shuffleMusic ? rest.shuffled() : rest)
+        playNext()
+    }
+
+    private func playNext() {
+        guard GameSettings.shared.musicOn else { return }
+        if place == .menu {
+            if let url = menuSong { startPlayer(url, loop: true) }
+            return
+        }
+        if order.isEmpty {
+            order = GameSettings.shared.shuffleMusic ? playlist.shuffled() : playlist
+        }
+        // Try each song once; skip files that won't play.
+        while !order.isEmpty {
+            let url = order.removeFirst()
+            if startPlayer(url, loop: false) { return }
+        }
+        nowPlaying = nil
+    }
+
+    @discardableResult
+    private func startPlayer(_ url: URL, loop: Bool) -> Bool {
+        guard let p = try? AVAudioPlayer(contentsOf: url) else { return false }
+        p.delegate = self
+        p.numberOfLoops = loop ? -1 : 0
+        p.volume = targetVolume
+        player = p
+        nowPlaying = url
+        p.play()
+        return true
+    }
+
+    // MARK: The player's own songs
+
     /// Copies songs picked in the Files app. Returns how many were added.
     @discardableResult
     func add(_ urls: [URL]) -> Int {
@@ -59,59 +156,16 @@ final class Music: NSObject, ObservableObject, AVAudioPlayerDelegate {
             if (try? FileManager.default.copyItem(at: url, to: dest)) != nil { added += 1 }
         }
         reload()
-        if added > 0, player == nil { start() }
         return added
     }
 
     func remove(_ url: URL) {
-        if nowPlaying == url { stop() }
+        if nowPlaying == url { skip() }
         try? FileManager.default.removeItem(at: url)
         reload()
     }
 
-    func start() {
-        guard GameSettings.shared.musicOn, !songs.isEmpty else { return }
-        if player?.isPlaying == true { return }
-        order = GameSettings.shared.shuffleMusic ? songs.shuffled() : songs
-        playNext()
-    }
-
-    func stop() {
-        player?.stop()
-        player = nil
-        nowPlaying = nil
-    }
-
-    func skip() {
-        player?.stop()
-        player = nil
-        playNext()
-    }
-
-    func play(_ url: URL) {
-        player?.stop()
-        player = nil
-        order = [url] + (GameSettings.shared.shuffleMusic ? songs.filter { $0 != url }.shuffled() : songs.filter { $0 != url })
-        playNext()
-    }
-
-    private func playNext() {
-        guard GameSettings.shared.musicOn else { return }
-        if order.isEmpty { order = GameSettings.shared.shuffleMusic ? songs.shuffled() : songs }
-        // Try each song once; skip files that won't play.
-        for _ in 0..<order.count {
-            let url = order.removeFirst()
-            if let p = try? AVAudioPlayer(contentsOf: url) {
-                p.delegate = self
-                p.volume = targetVolume
-                player = p
-                nowPlaying = url
-                p.play()
-                return
-            }
-        }
-        nowPlaying = nil
-    }
+    // MARK: Volume
 
     private var targetVolume: Float {
         Float(GameSettings.shared.musicVolume) * (ducked ? 0.35 : 1)

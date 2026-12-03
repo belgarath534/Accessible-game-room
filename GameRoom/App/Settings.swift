@@ -43,6 +43,14 @@ final class GameSettings: ObservableObject {
     @AppStorage("musicVolume") var musicVolume = 0.35
     @AppStorage("voiceVolume") var voiceVolume = 1.0
     @AppStorage("musicOn") var musicOn = true
+    /// Play the songs that come with the game at tables.
+    @AppStorage("builtInMusic") var builtInMusic = true
+    /// Play the player's own songs at tables.
+    @AppStorage("mySongs") var mySongs = true
+    /// The song that loops on the menus.
+    @AppStorage("menuSong") var menuSong = "Coffee House Bump"
+    /// Which set of win, lose and Farkle jingles plays.
+    @AppStorage("soundTheme") var soundTheme: SoundTheme = .steel
     @AppStorage("shuffleMusic") var shuffleMusic = true
     /// Lets Spotify, Apple Music or a podcast keep playing under the game.
     @AppStorage("mixWithOtherApps") var mixWithOtherApps = true

@@ -12,6 +12,7 @@ struct SettingsView: View {
     @AppStorage("botSpeed") private var botSpeed: GameSettings.BotSpeed = .normal
     @AppStorage("verboseBots") private var verboseBots = false
     @AppStorage("mixWithOtherApps") private var mixWithOtherApps = true
+    @AppStorage("soundTheme") private var soundTheme: SoundTheme = .steel
 
     var body: some View {
         NavigationStack {
@@ -54,6 +55,20 @@ struct SettingsView: View {
                 }
 
                 Section {
+                    Picker("Jingle style", selection: $soundTheme) {
+                        ForEach(SoundTheme.allCases) { Text($0.label).tag($0) }
+                    }
+                    .onChange(of: soundTheme) { _, theme in Effects.shared.play(file: theme.win) }
+                    Button("Hear win") { Effects.shared.play(file: soundTheme.win) }
+                    Button("Hear lose") { Effects.shared.play(file: soundTheme.lose) }
+                    Button("Hear Farkle") { Effects.shared.play(file: soundTheme.bust) }
+                } header: {
+                    Text("Win and lose sounds")
+                } footer: {
+                    Text("Choosing a style plays its win sound.")
+                }
+
+                Section {
                     Picker("Bot speed", selection: $botSpeed) {
                         ForEach(GameSettings.BotSpeed.allCases) { Text($0.label).tag($0) }
                     }
@@ -77,6 +92,9 @@ struct MusicView: View {
     @AppStorage("musicOn") private var musicOn = true
     @AppStorage("shuffleMusic") private var shuffleMusic = true
     @AppStorage("musicVolume") private var musicVolume = 0.35
+    @AppStorage("builtInMusic") private var builtInMusic = true
+    @AppStorage("mySongs") private var mySongs = true
+    @AppStorage("menuSong") private var menuSong = "Coffee House Bump"
     @State private var picking = false
     @State private var message: String?
 
@@ -94,6 +112,33 @@ struct MusicView: View {
                         Text("Now playing: \(Music.title(of: now))")
                         Button("Next song") { music.skip() }
                     }
+                }
+
+                Section {
+                    Picker("Menu song", selection: $menuSong) {
+                        ForEach(music.builtIn + music.songs, id: \.self) { url in
+                            Text(Music.title(of: url)).tag(Music.title(of: url))
+                        }
+                    }
+                    .onChange(of: menuSong) { _, _ in
+                        Music.shared.stop()
+                        Music.shared.enter(.menu)
+                    }
+                    Toggle("Play built-in songs at tables", isOn: $builtInMusic)
+                    Toggle("Play my songs at tables", isOn: $mySongs)
+                } header: {
+                    Text("What plays")
+                } footer: {
+                    Text("The menu song loops on the menus. At a table, the songs you turn on here play one after another.")
+                }
+
+                Section {
+                    ForEach(music.builtIn, id: \.self) { url in
+                        Button(Music.title(of: url)) { music.play(url) }
+                            .accessibilityHint("Plays this song.")
+                    }
+                } header: {
+                    Text("Built-in songs")
                 }
 
                 Section {

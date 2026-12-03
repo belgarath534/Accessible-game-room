@@ -11,3 +11,21 @@ All sounds here are CC0 (public domain). Credit is not required, but it is liste
 - ui (ding, chimes, alarm, negative-sound, dum): "UI Sound Effects" by Robin Lamb. https://opengameart.org/content/ui-sound-effects-button-clicks-user-feedback-notifications
 
 All files converted to AAC (.m4a), 44.1 kHz stereo, for iPhone.
+
+# Music credits
+
+All songs are CC0 (public domain) from OpenGameArt. Volumes were evened out and the files converted to AAC.
+
+- Coffee House Bump, by OatCog. https://opengameart.org/content/coffee-house-bump
+- Bossa Town, by KarateStudios. https://opengameart.org/content/bossa-town
+- Bossa Shop, by SpringySpringo. https://opengameart.org/content/bossa-shop-theme-in-low-fi-and-hd
+- Which Brand of Mustard, by congusbongus. https://opengameart.org/content/which-brand-of-mustard-shall-i-buy
+- Two Left Socks, by congusbongus. https://opengameart.org/content/two-left-socks
+- Apple Cider, by Zane Little Music. https://opengameart.org/content/apple-cider
+- Cozy Puzzle, by MintoDog. https://opengameart.org/content/cozy-puzzle-in-game-1
+- Lofi Jam, by omfgdude. https://opengameart.org/content/funky-hip-hop-lofi-jam
+- Elevator Music, by Pro Sensory. https://opengameart.org/content/elevator-music
+- A Chill Fever, by Pro Sensory. https://opengameart.org/content/a-chill-fever-loopable
+- Funked Up, by Joth. https://opengameart.org/content/funked-up
+- 8 Bit Bossa, by Joth. https://opengameart.org/content/bossa-nova
+- Buy Something, by CleytonKauffman. https://opengameart.org/content/shop-theme

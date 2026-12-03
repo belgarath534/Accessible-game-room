@@ -14,7 +14,7 @@ Board, card and dice games for everyone, built for VoiceOver first. Play against
 - Two-finger double tap (Magic Tap) reads the status. The two-finger scrub asks to leave the table.
 - Scores, Describe table, Repeat and Game log buttons on every table.
 - Keyboard: 1 to 6 pick dice, R rolls, B banks, K keeps the best dice, S reads the status.
-- Music: add your own songs from the Files app. The music gets quieter while the game talks. You can also let Spotify or Apple Music keep playing under the game.
+- Music: 13 built-in songs (jazz, bossa nova, lofi, funk), a menu song you choose, and your own songs from the Files app. The music gets quieter while the game talks. You can also let Spotify or Apple Music keep playing under the game.
 
 ## What's in here
 
@@ -23,7 +23,8 @@ Board, card and dice games for everyone, built for VoiceOver first. Play against
   - `Farkle.swift`: the first game.
   - `Catalog.swift`: the game list. Add new games here.
 - `GameRoom/App/`: the iPhone app (SwiftUI): screens, speech, sound effects and music.
-- `GameRoom/Sounds/`: sound effects (CC0, see CREDITS.md). Which file plays for what is set in `GameRoom/App/Sound.swift`.
+- `GameRoom/Sounds/`: sound effects (CC0, see CREDITS.md). Which file plays for what, and the five jingle styles, are set in `GameRoom/App/Sound.swift`.
+- `GameRoom/Music/`: built-in songs (CC0, see CREDITS.md).
 - `Tests/GameRoomSim/`: plays thousands of bot-only games and checks the rules. Run `swift run -c release GameRoomSim`.
 - `project.yml`: the Xcode project, made with XcodeGen (`brew install xcodegen && xcodegen generate`).
 

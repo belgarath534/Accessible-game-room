@@ -72,12 +72,16 @@ struct TableView: View {
             }
             .sheet(isPresented: $showLog) { LogView(lines: model.log) }
             .sheet(isPresented: $showRules) { RulesView(info: model.info) }
-            .onAppear { model.begin() }
+            .onAppear {
+                Music.shared.enter(.table)
+                model.begin()
+            }
         }
     }
 
     private func leave() {
         model.leave()
+        Music.shared.enter(.menu)
         dismiss()
     }
 }

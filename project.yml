@@ -16,6 +16,9 @@ targets:
       - path: GameRoom/Assets.xcassets
       - path: GameRoom/Sounds
         buildPhase: resources
+      - path: GameRoom/Music
+        type: folder
+        buildPhase: resources
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.accessiblegameroom.app

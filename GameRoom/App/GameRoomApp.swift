@@ -12,7 +12,7 @@ struct GameRoomApp: App {
         WindowGroup {
             HomeView()
                 .preferredColorScheme(.dark)
-                .onAppear { Music.shared.start() }
+                .onAppear { Music.shared.enter(.menu) }
         }
         .onChange(of: scenePhase) { _, phase in
             if phase == .active { AudioSession.configure() }

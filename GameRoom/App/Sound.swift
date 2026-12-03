@@ -19,12 +19,67 @@ enum SoundBank {
         .deselect: ["click3"],
         .turn: ["ding"],
         .error: ["negative-sound"],
-        .bust: ["negative-sound2"],
         .bank: ["handleCoins", "handleCoins2"],
-        // Placeholders until the jingles are picked by ear.
-        .win: ["NES00"],
-        .lose: ["NES01"],
     ]
+
+    /// The file for a cue, using the player's jingle style for win, lose and bust.
+    static func file(for cue: SoundCue) -> String? {
+        let theme = GameSettings.shared.soundTheme
+        switch cue {
+        case .win: return theme.win
+        case .lose: return theme.lose
+        case .bust: return theme.bust
+        default: return files[cue]?.randomElement()
+        }
+    }
+}
+
+/// Sets of jingles that go together. The player picks one in Settings and can hear each first.
+/// Picked from GameRoom/Sounds/jingles: winning jingles rise in pitch, losing ones fall.
+enum SoundTheme: String, CaseIterable, Identifiable {
+    case steel, sax, retro, pizza, arcade
+    var id: String { rawValue }
+
+    var label: String {
+        switch self {
+        case .steel: return "Steel drums"
+        case .sax: return "Saxophone"
+        case .retro: return "Retro video game"
+        case .pizza: return "Pizza parlor"
+        case .arcade: return "Arcade"
+        }
+    }
+
+    var win: String {
+        switch self {
+        case .steel: return "STEEL02"
+        case .sax: return "SAX02"
+        case .retro: return "NES12"
+        case .pizza: return "PIZZA02"
+        case .arcade: return "HIT15"
+        }
+    }
+
+    var lose: String {
+        switch self {
+        case .steel: return "STEEL01"
+        case .sax: return "SAX01"
+        case .retro: return "NES11"
+        case .pizza: return "PIZZA01"
+        case .arcade: return "HIT09"
+        }
+    }
+
+    /// Rolling nothing that scores, going bust, drawing a bad card.
+    var bust: String {
+        switch self {
+        case .steel: return "STEEL04"
+        case .sax: return "SAX05"
+        case .retro: return "NES15"
+        case .pizza: return "PIZZA05"
+        case .arcade: return "HIT00"
+        }
+    }
 }
 
 /// Plays short sound effects. Several can overlap.
@@ -35,7 +90,7 @@ final class Effects {
     private var cache: [String: URL] = [:]
 
     func play(_ cue: SoundCue) {
-        guard let name = SoundBank.files[cue]?.randomElement() else { return }
+        guard let name = SoundBank.file(for: cue) else { return }
         play(file: name)
     }
 
