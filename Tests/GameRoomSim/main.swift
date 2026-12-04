@@ -350,11 +350,45 @@ for g in 0..<200 {
 }
 print("Monopoly: \(fullEnded) of 200 full games ended with one player left, \(fullMoves / max(1, fullEnded)) moves each. \(hotels) hotels standing at the end.")
 
+// Saving: play part of a game, save it, load it back and check it's the same table.
+let saveFolder = FileManager.default.temporaryDirectory.appendingPathComponent("gameroom-saves-\(UInt64.random(in: 1...UInt64.max))")
+let store = SaveStore(folder: saveFolder)
+for g in 0..<20 {
+    let seats = [Seat(name: "You", isBot: false)] + (0..<(1 + g % 4)).map { Seat(name: Catalog.botNames[$0], isBot: true) }
+    let game = Monopoly(seats: seats, seed: UInt64(500 + g))
+    var moves: [String] = []
+    for _ in 0..<(100 + g * 37) where !game.isOver {
+        let m = game.botChoice()
+        game.perform(m)
+        moves.append(m)
+    }
+    guard !game.isOver else { continue }
+    store.save(SavedGame(gameID: "monopoly", seats: seats, seed: UInt64(500 + g), moves: moves))
+    guard let loaded = store.load("monopoly"), let back = loaded.restore() as? Monopoly else {
+        check(false, "saved monopoly \(g) didn't load"); continue
+    }
+    check(back.status == game.status && back.tableDescription == game.tableDescription && back.cash == game.cash,
+          "saved monopoly \(g) comes back the same")
+    check(back.actions().map(\.id) == game.actions().map(\.id), "saved monopoly \(g) has the same buttons")
+    // Both keep playing the same way.
+    for _ in 0..<50 where !game.isOver {
+        let m = game.botChoice()
+        check(back.botChoice() == m, "saved monopoly \(g) plays on the same")
+        check(back.perform(m) == game.perform(m), "saved monopoly \(g) says the same")
+    }
+}
+store.delete("monopoly")
+check(store.load("monopoly") == nil, "deleted save is gone")
+try? FileManager.default.removeItem(at: saveFolder)
+print("Monopoly: 20 games saved, loaded back and played on the same.")
+let modeGame = Monopoly(seats: [Seat(name: "You", isBot: false), Seat(name: "Ava", isBot: true)], seed: 1)
+check(modeGame.actions().map(\.id) == ["full", "short"], "Monopoly asks full or short first")
+
 // A person trades, manages and goes into debt.
 let mono = Monopoly(seats: [Seat(name: "You", isBot: false), Seat(name: "Ava", isBot: true)], seed: 3)
 print("Monopoly sample. \(mono.status)")
 print("  Buttons: \(mono.actions().map(\.label).joined(separator: ", "))")
-mono.perform("start")
+mono.perform("full")
 lines = 0
 while !mono.isOver && lines < 40 {
     for e in mono.perform(mono.botChoice()) where lines < 40 {

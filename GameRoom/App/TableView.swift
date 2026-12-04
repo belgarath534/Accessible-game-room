@@ -69,6 +69,10 @@ struct TableView: View {
             .confirmationDialog("Leave this game?", isPresented: $confirmLeave, titleVisibility: .visible) {
                 Button("Leave", role: .destructive) { leave() }
                 Button("Keep playing", role: .cancel) {}
+            } message: {
+                if model.info.canSave && !model.game.isOver {
+                    Text("Your game is saved. Choose Continue saved game next time to pick up where you left off.")
+                }
             }
             .sheet(isPresented: $showLog) { LogView(lines: model.log) }
             .sheet(isPresented: $showRules) { RulesView(info: model.info) }

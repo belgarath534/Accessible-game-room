@@ -13,12 +13,40 @@ final class TableModel: ObservableObject {
     @Published private(set) var botIsPlaying = false
 
     private var botTask: Task<Void, Never>?
+    /// For games that can be saved: the dice seed and every move so far.
+    private let seed: UInt64
+    private var moves: [String] = []
+    private let resumed: Bool
 
     init(info: GameInfo, botCount: Int) {
         self.info = info
         let you = Seat(name: GameSettings.shared.playerName.isEmpty ? "You" : GameSettings.shared.playerName, isBot: false)
         let bots = Catalog.botNames.shuffled().prefix(botCount).map { Seat(name: $0, isBot: true) }
-        game = info.start(seats: [you] + bots)
+        seed = UInt64.random(in: 1...UInt64.max)
+        game = info.start(seats: [you] + bots, seed: seed)
+        resumed = false
+        // A new game replaces the old saved one.
+        if info.canSave { SaveStore.standard.delete(info.id) }
+    }
+
+    /// Continues a saved game. `game` is the saved game already played back.
+    init(info: GameInfo, saved: SavedGame, game: TableGame) {
+        self.info = info
+        self.game = game
+        seed = saved.seed
+        moves = saved.moves
+        resumed = true
+    }
+
+    /// Records a move and saves the game, or removes the save once the game is over.
+    private func record(_ move: String) {
+        guard info.canSave else { return }
+        moves.append(move)
+        if game.isOver {
+            SaveStore.standard.delete(info.id)
+        } else {
+            SaveStore.standard.save(SavedGame(gameID: info.id, seats: game.seats, seed: seed, moves: moves))
+        }
     }
 
     var isMyTurn: Bool {
@@ -28,7 +56,8 @@ final class TableModel: ObservableObject {
 
     func begin() {
         let names = spokenList(game.seats.map(\.name))
-        let opening = "\(info.title). Playing with \(names). \(game.status)"
+        let opening = resumed ? "Welcome back to \(info.title). Playing with \(names). \(game.status)"
+                              : "\(info.title). Playing with \(names). \(game.status)"
         log.append(opening)
         Speaker.shared.say(opening, interrupt: true)
         Effects.shared.play(.cardShuffle)
@@ -50,6 +79,7 @@ final class TableModel: ObservableObject {
             return
         }
         let events = game.perform(action.id)
+        record(action.id)
         show(events, fromBot: false)
         refresh()
         runBots()
@@ -99,7 +129,9 @@ final class TableModel: ObservableObject {
                 let pause = quickMove ? min(0.25, GameSettings.shared.botSpeed.pause) : GameSettings.shared.botSpeed.pause
                 try? await Task.sleep(nanoseconds: UInt64(pause * 1_000_000_000))
                 if Task.isCancelled { break }
-                let events = self.game.perform(self.game.botChoice())
+                let choice = self.game.botChoice()
+                let events = self.game.perform(choice)
+                self.record(choice)
                 quickMove = events.allSatisfy { $0.sound == .select || $0.sound == .deselect }
                 self.show(events, fromBot: true)
                 self.refresh()

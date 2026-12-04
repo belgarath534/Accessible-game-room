@@ -17,7 +17,8 @@ public final class Monopoly: TableGame {
     Need money? Sell houses back for half price, or mortgage a property for half its price. Mortgaged properties collect no rent. Paying a mortgage off costs 10 percent extra.
     Trade with other players: offer properties and money, and they say yes or no.
     If you can't pay what you owe, you go bankrupt and you're out. The last player left wins.
-    Short game: the game ends after 20 rounds, and the richest player wins, counting cash, properties and buildings.
+    Before you start, choose a full game or a short game. A full game goes until one player is left. A short game ends after 20 rounds, and the richest player wins, counting cash, properties and buildings.
+    Your game is saved after every move. Leave any time, and choose Continue saved game next time.
     With VoiceOver, swipe up or down on Manage properties to build, sell or mortgage right away.
     """
     public static let minPlayers = 2
@@ -363,7 +364,7 @@ public final class Monopoly: TableGame {
         var parts: [String] = []
         switch phase {
         case .setup:
-            return "Monopoly with \(spokenList(seats.map(\.name))). Choose a short or full game, then start."
+            return "Monopoly with \(spokenList(seats.map(\.name))). Do you want a full game or a short game? A full game goes until one player is left. A short game ends after \(Self.shortGameRounds) rounds, and the richest player wins."
         case .auction(let a):
             parts.append("Auction for \(spaceName(a.space)), worth \(money(Self.board[a.space].price)).")
             parts.append(a.leader.map { "Top bid \(money(a.bid)) by \(name($0))." } ?? "No bids yet.")
@@ -461,10 +462,9 @@ public final class Monopoly: TableGame {
         var list: [GameAction] = []
         switch phase {
         case .setup:
-            return [GameAction(id: "start", label: "Start the game"),
+            return [GameAction(id: "full", label: "Full game", hint: "Play until one player is left. It can take a while, but your game is saved as you play."),
                     GameAction(id: "short", label: "Short game, \(Self.shortGameRounds) rounds",
-                               hint: "The game ends after \(Self.shortGameRounds) rounds, and the richest player wins.",
-                               kind: .toggle(isOn: shortGame))]
+                               hint: "The game ends after \(Self.shortGameRounds) rounds, and the richest player wins.")]
         case .over:
             return []
         case .auction(let a):
@@ -681,13 +681,11 @@ public final class Monopoly: TableGame {
         }
 
         switch (phase, actionID) {
-        case (.setup, "short"):
-            shortGame.toggle()
-            return [GameEvent(shortGame ? "Short game on: \(Self.shortGameRounds) rounds, the richest player wins." : "Full game: play until one player is left.",
-                              sound: shortGame ? .select : .deselect)]
-        case (.setup, "start"):
+        case (.setup, "full"), (.setup, "short"):
+            shortGame = actionID == "short"
             phase = .beforeRoll
-            return [GameEvent("Everyone starts on Go with 1500 dollars. \(possessive(n)) turn. Roll the dice.", sound: .cardShuffle)]
+            let mode = shortGame ? "Short game: \(Self.shortGameRounds) rounds, and the richest player wins." : "Full game: play until one player is left."
+            return [GameEvent("\(mode) Everyone starts on Go with 1500 dollars. \(possessive(n)) turn. Roll the dice.", sound: .cardShuffle)]
         case (.beforeRoll, "roll"), (.afterRoll(again: true), "roll"):
             screen = .main
             if seats[seat].isBot, case .beforeRoll = phase { return botDeals(seat) + roll(seat) }
@@ -1199,7 +1197,7 @@ public final class Monopoly: TableGame {
         if case .manage = screen { return "back" }
         switch phase {
         case .setup:
-            return "start"
+            return "full"
         case .auction(let a):
             let limit = min(cash[seat] - 50, botValue(a.space, for: seat))
             if a.bid + 10 <= limit { return "bid:\(a.bid + 10)" }
