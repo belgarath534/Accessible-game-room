@@ -1,0 +1,29 @@
+Accessible Game Room is a home for card, dice and board games, built for VoiceOver first.
+
+Every game is played with simple buttons and spoken events. Nothing needs to be seen. You always know whose turn it is, what is on the table and what you can do.
+
+Play against friendly bots, right on your phone. They wait for VoiceOver to finish talking before they move, so you never miss a thing.
+
+THE GAMES
+- Chess, with three bot levels and move help for learning.
+- Dominoes, with All Fives scoring if you like.
+- Spades and Hearts, with partners and bots.
+- Werewolf, a mystery game of secret roles, with horror music.
+- Farkle and other dice games.
+- Crazy Eights, Go Fish and Blackjack.
+- Color matching card games, a property trading game, a sea battle and a four in a row game.
+
+MADE FOR VOICEOVER
+- Each move is one button, with clear labels.
+- Swipe actions for quick moves.
+- Magic Tap reads the game status again.
+- Describe the table, hear the scores, or read the game log any time.
+- Keyboard shortcuts work too.
+
+MORE
+- Long games save after every move. Leave any time and continue later.
+- Music and sounds for each game, which you can turn off.
+- Choose the iPhone voice, VoiceOver or the Kokoro voice.
+- Choose how fast the bots play.
+
+Free, always. No ads, no coins, nothing to buy and no account.

@@ -10,7 +10,14 @@ struct GameRoomApp: App {
 
     var body: some Scene {
         WindowGroup {
-            HomeView()
+            Group {
+                // `-shot chess` opens a set game, for the App Store screenshots.
+                if let shot = UserDefaults.standard.string(forKey: "shot") {
+                    TableView(model: TableModel(screenshot: shot))
+                } else {
+                    HomeView()
+                }
+            }
                 .preferredColorScheme(.dark)
                 .onAppear {
                     Music.shared.enter(.menu)

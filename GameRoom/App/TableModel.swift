@@ -30,6 +30,16 @@ final class TableModel: ObservableObject {
         if info.canSave { SaveStore.standard.delete(info.id) }
     }
 
+    /// For the App Store screenshots: a set game at the player's turn. Never saved.
+    init(screenshot id: String) {
+        guard let t = StoreShots.table(for: id) else { fatalError("No screenshot plan for \(id)") }
+        info = t.info
+        game = t.game
+        seed = 1
+        resumed = false
+        log = t.log
+    }
+
     /// Continues a saved game. `game` is the saved game already played back.
     init(info: GameInfo, saved: SavedGame, game: TableGame) {
         self.info = info

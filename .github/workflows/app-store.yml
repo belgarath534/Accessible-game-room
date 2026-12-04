@@ -1,0 +1,81 @@
+# Sends the App Store listing to App Store Connect: store text, age rating, price, screenshots,
+# and the newest build of this version. Run by hand from Actions > App Store, after iOS release.
+# Turn on "submit" to send it to Apple for review as well.
+# Optional secrets for the reviewer contact: REVIEW_FIRST_NAME, REVIEW_LAST_NAME, REVIEW_PHONE, REVIEW_EMAIL.
+name: App Store
+
+on:
+  workflow_dispatch:
+    inputs:
+      screenshots:
+        description: Take new screenshots
+        type: boolean
+        default: true
+      submit:
+        description: Send to Apple for review
+        type: boolean
+        default: false
+
+jobs:
+  screenshots:
+    if: inputs.screenshots
+    runs-on: macos-15
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - name: Pick the newest Xcode
+        run: |
+          X=$(ls -d /Applications/Xcode_*.app | sort -V | tail -1)
+          sudo xcode-select -s "$X"
+          xcodebuild -version
+      - name: Make the Xcode project
+        run: |
+          brew install xcodegen
+          xcodegen generate
+      - name: Take the screenshots
+        run: tools/screenshots.sh "$RUNNER_TEMP/shots"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: screenshots
+          path: ${{ runner.temp }}/shots/*.png
+
+  listing:
+    needs: screenshots
+    if: always() && (needs.screenshots.result == 'success' || needs.screenshots.result == 'skipped')
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      APP_STORE_CONNECT_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
+      REVIEW_FIRST_NAME: ${{ secrets.REVIEW_FIRST_NAME }}
+      REVIEW_LAST_NAME: ${{ secrets.REVIEW_LAST_NAME }}
+      REVIEW_PHONE: ${{ secrets.REVIEW_PHONE }}
+      REVIEW_EMAIL: ${{ secrets.REVIEW_EMAIL }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fetch the App Store key from the private repository
+        uses: actions/checkout@v4
+        with:
+          repository: belgarath534/iOS-certificates
+          token: ${{ secrets.PRIVATE_REPO_TOKEN }}
+          path: .certs
+          fetch-depth: 0
+      - name: Pick the working key
+        run: |
+          python3 -m venv /tmp/ascenv
+          /tmp/ascenv/bin/pip install --quiet pyjwt cryptography requests
+          /tmp/ascenv/bin/python tools/signing/asc.py pick-key .certs
+      - name: Store text, age rating, price and countries
+        run: /tmp/ascenv/bin/python -u tools/signing/store.py listing
+      - uses: actions/download-artifact@v4
+        if: inputs.screenshots
+        with:
+          name: screenshots
+          path: shots
+      - name: Upload the screenshots
+        if: inputs.screenshots
+        run: /tmp/ascenv/bin/python -u tools/signing/store.py screenshots shots
+      - name: Pick the newest build
+        run: /tmp/ascenv/bin/python -u tools/signing/store.py build
+      - name: Send to Apple for review
+        if: inputs.submit
+        run: /tmp/ascenv/bin/python -u tools/signing/store.py submit

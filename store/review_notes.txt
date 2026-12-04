@@ -1,0 +1,7 @@
+This app is made for blind and low vision players and is built to be used with VoiceOver, but it also works without it.
+
+To try it: pick any game, choose Start game, and play with the buttons. The bots take their turns by themselves. Everything that happens is spoken and also shown as text.
+
+No sign in is needed. The app has no ads, no in-app purchases and collects no data.
+
+The optional Kokoro voice (Settings) downloads voice files once from the app's public GitHub page.
