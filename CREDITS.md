@@ -14,6 +14,8 @@ All files converted to AAC (.m4a), 44.1 kHz stereo, for iPhone.
 
 - battleship (cannon fire, hits, splash, ship sunk): "Battle at Sea" by Thimras. https://opengameart.org/content/battle-at-sea
 - battleship/sonar: "Sonar Ping" by Spiceman. https://opengameart.org/content/sonar-ping
+- monopoly/jail-door: "Iron Door" by themightyglider. https://opengameart.org/content/iron-door
+- monopoly/build-hammer: "Fast Hammer SFX" by themightyglider. https://opengameart.org/content/fast-hammer-sfx
 
 # Music credits
 
@@ -40,6 +42,15 @@ All songs are CC0 (public domain) from OpenGameArt. Volumes were evened out and 
 - Battle Theme A and Heavy Concept, by cynicmusic. https://opengameart.org/content/battle-theme-a and https://opengameart.org/content/dramatic-boss-encounter
 - Enemy Ship Approaching, by yd. https://opengameart.org/content/enemy-ship-approaching
 - Massive Battle, by Eldritch Grim. https://opengameart.org/content/massive-battle
+
+## Monopoly soundtrack (CC0, OpenGameArt)
+
+- Ragtime Jazz ("Ragtime! Jazz"), by Tarush Singhal. https://opengameart.org/content/ragtime-jazz
+- Catchy Swing, by Doge. https://opengameart.org/content/catchy-swing
+- Raspberry Jam, by congusbongus. https://opengameart.org/content/raspberry-jam
+- Puppydog Swing, Jazz, Jazz Club ("Beat 'Em Up Jazz Club") and Quirky Jazz, by Spring Spring. https://opengameart.org/content/puppydog-swing, https://opengameart.org/content/jazz-1, https://opengameart.org/content/beat-em-up-jazz-club and https://opengameart.org/content/quirky-jazz
+- I'm Misbehaving, by Pro Sensory. https://opengameart.org/content/im-misbehaving
+- Busy but Calm Street, by SkyleTheFrench. https://opengameart.org/content/busy-but-calm-street
 
 ## Kokoro voice (Apache 2.0)
 

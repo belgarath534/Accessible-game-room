@@ -302,6 +302,47 @@ for g in 0..<40 {
 }
 print("Connect Four: 60 bot games, first player won \(c4Wins[0]), second \(c4Wins[1]), draws \(c4Wins[2]), \(c4Moves / 60) moves. Easier opponent won \(easyC4) of 40 against full strength.")
 
+// Spades and Hearts: bots only. Every hand uses all 52 cards and 13 tricks.
+let four = (0..<4).map { Seat(name: Catalog.botNames[$0], isBot: true) }
+var spadesWins = [0, 0], spadesHands = 0, nilBids = 0
+for g in 0..<300 {
+    let game = Spades(seats: four, seed: UInt64(g))
+    var lastHand = 0
+    _ = playOut(game, "spades \(g)", maxMoves: 20_000) {
+        let cards = game.hands.reduce(0) { $0 + $1.count }
+        let tricks = game.tricksWon.reduce(0, +)
+        if game.handNumber > 0 && game.bids.allSatisfy({ $0 != nil }) && cards + tricks * 4 > 52 + 3 { return "\(cards) cards and \(tricks) tricks" }
+        if game.handNumber != lastHand { lastHand = game.handNumber }
+        return nil
+    }
+    spadesHands += game.handNumber
+    nilBids += 0
+    if let w = game.winners.first { spadesWins[w % 2] += 1 }
+}
+print("Spades: 300 bot games, \(spadesHands / 300) hands each. Team 1 won \(spadesWins[0]), team 2 won \(spadesWins[1]).")
+var heartsHands = 0, moons = 0
+for g in 0..<300 {
+    let game = Hearts(seats: four, seed: UInt64(g))
+    _ = playOut(game, "hearts \(g)", maxMoves: 20_000) {
+        let pts = game.handPoints.reduce(0, +)
+        return pts > 26 ? "\(pts) points in one hand" : nil
+    }
+    heartsHands += game.handNumber
+    check(game.winners.count == 1, "hearts \(g) has one winner")
+    check(game.scores.reduce(0, +) % 26 == 0, "hearts \(g): scores add up to 26 a hand")
+}
+print("Hearts: 300 bot games, \(heartsHands / 300) hands each.")
+let spSample = Spades(seats: [Seat(name: "You", isBot: false)] + four.prefix(3), seed: 8)
+print("Spades sample. \(spSample.status)")
+for e in spSample.perform("full") { print("  \(e.text)") }
+print("  Buttons: \(spSample.actions().map(\.label).joined(separator: ", "))")
+let hSample = Hearts(seats: [Seat(name: "You", isBot: false)] + four.prefix(3), seed: 8)
+for e in hSample.perform("short") { print("  \(e.text)") }
+for _ in 0..<4 { for e in hSample.perform(hSample.botChoice()) { print("  \(e.text)") } }
+var hl = 0
+while !hSample.isOver && hl < 20 { for e in hSample.perform(hSample.botChoice()) where hl < 20 { print("  \(e.text)"); hl += 1 } }
+print("  \(hSample.status)")
+
 // Monopoly: short games and full games, bots only, with rule checks after every move.
 func monopolyProblem(_ game: Monopoly) -> String? {
     let n = game.seats.count

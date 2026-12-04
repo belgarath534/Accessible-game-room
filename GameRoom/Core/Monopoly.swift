@@ -620,7 +620,7 @@ public final class Monopoly: TableGame {
             case "build" where canBuild(i, seat):
                 cash[seat] -= Self.board[i].houseCost
                 houses[i] += 1
-                return [GameEvent("\(n) \(verb(n, "build", "builds")) \(houses[i] == 5 ? "a hotel" : "a house") on \(spaceName(i)). Rent is now \(money(rent(of: i, dice: 7))).", sound: .purchase)] + paidOffIfPossible()
+                return [GameEvent("\(n) \(verb(n, "build", "builds")) \(houses[i] == 5 ? "a hotel" : "a house") on \(spaceName(i)). Rent is now \(money(rent(of: i, dice: 7))).", sound: .build)] + paidOffIfPossible()
             case "sell" where canSell(i, seat):
                 let wasHotel = houses[i] == 5
                 sellBuilding(i, seat)
@@ -808,7 +808,7 @@ public final class Monopoly: TableGame {
         if doubles {
             doublesInARow += 1
             if doublesInARow == 3 {
-                events.append(GameEvent("Three doubles in a row! \(n) \(verb(n, "go", "goes")) to jail.", sound: .bust))
+                events.append(GameEvent("Three doubles in a row! \(n) \(verb(n, "go", "goes")) to jail.", sound: .jail))
                 sendToJail(seat)
                 phase = .afterRoll(again: false)
                 return events + afterRollPrompt(seat)
@@ -878,7 +878,7 @@ public final class Monopoly: TableGame {
         case .chance, .chest:
             events += drawCard(seat, chance: sp.kind == .chance, dice: dice)
         case .goToJail:
-            events.append(GameEvent("\(n) \(verb(n, "go", "goes")) to jail!", sound: .bust))
+            events.append(GameEvent("\(n) \(verb(n, "go", "goes")) to jail!", sound: .jail))
             sendToJail(seat)
             phase = .afterRoll(again: false)
         case .jail:
@@ -1029,6 +1029,7 @@ public final class Monopoly: TableGame {
         case .goToJail:
             sendToJail(seat)
             phase = .afterRoll(again: false)
+            events.append(GameEvent("\(n) \(verb(n, "go", "goes")) to jail.", sound: .jail))
             return events + afterRollPrompt(seat)
         case .jailFree:
             jailCards[seat] += 1

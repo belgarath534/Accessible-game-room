@@ -26,6 +26,8 @@ enum SoundBank {
         .splash: ["splash"],
         .sunk: ["ship-sunk"],
         .sonar: ["sonar"],
+        .jail: ["jail-door"],
+        .build: ["build-hammer"],
     ]
 
     /// The file for a cue, using the player's jingle style for win, lose and bust.
