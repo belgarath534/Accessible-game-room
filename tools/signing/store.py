@@ -12,7 +12,7 @@ import requests
 from asc import call, BUNDLE
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-SITE = "https://belgarath534.github.io/Accessible-game-room/"
+SITE = "https://accessible-game-room.leonardomachado39137.workers.dev/"
 PROBLEMS = []
 
 

@@ -53,5 +53,5 @@ Board, card and dice games for everyone, built for VoiceOver first. Play against
 
 ## App Store
 
-- Store text is in `store/`. The privacy policy and support page are in `docs/` (GitHub Pages).
+- Store text is in `store/`. The privacy policy and support page are in `docs/`. They are served by the Cloudflare Worker `accessible-game-room` (`tools/site-worker.js`, made from `docs/`).
 - Run **iOS release** first, then **App Store** from Actions. It takes the screenshots on iPhone and iPad simulators, sends the store text, age rating, price and screenshots, and picks the newest build. Turn on "submit" to send it to Apple for review.
