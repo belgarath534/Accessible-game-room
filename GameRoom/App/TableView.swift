@@ -146,6 +146,9 @@ private struct Shortcut: ViewModifier {
         case "start": return .return
         case "turn", "stand": return "t"
         case "hit": return "h"
+        case "buy": return "b"
+        case "end": return "e"
+        case "manage": return "m"
         default:
             if id.hasPrefix("keep"), let i = Int(id.dropFirst(4)), (0...8).contains(i) {
                 return KeyEquivalent(Character(String(i + 1)))

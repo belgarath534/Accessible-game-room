@@ -302,6 +302,87 @@ for g in 0..<40 {
 }
 print("Connect Four: 60 bot games, first player won \(c4Wins[0]), second \(c4Wins[1]), draws \(c4Wins[2]), \(c4Moves / 60) moves. Easier opponent won \(easyC4) of 40 against full strength.")
 
+// Monopoly: short games and full games, bots only, with rule checks after every move.
+func monopolyProblem(_ game: Monopoly) -> String? {
+    let n = game.seats.count
+    for s in 0..<n where game.cash[s] < 0 { return "\(game.seats[s].name) has \(game.cash[s]) dollars" }
+    if game.housesLeft < 0 || game.hotelsLeft < 0 { return "the bank gave out too many buildings" }
+    for i in 0..<40 {
+        if game.houses[i] < 0 || game.houses[i] > 5 { return "\(Monopoly.board[i].name) has \(game.houses[i]) houses" }
+        if game.houses[i] > 0 && game.mortgaged[i] { return "\(Monopoly.board[i].name) is mortgaged with houses" }
+        if let o = game.owner[i], game.bankrupt[o] { return "bankrupt player owns \(Monopoly.board[i].name)" }
+        if game.houses[i] > 0 {
+            let group = Monopoly.board.indices.filter { Monopoly.board[$0].group == Monopoly.board[i].group }
+            if !group.allSatisfy({ game.owner[$0] == game.owner[i] }) { return "houses on \(Monopoly.board[i].name) without the set" }
+            let h = group.map { game.houses[$0] }
+            if h.max()! - h.min()! > 1 { return "uneven building in \(Monopoly.board[i].group): \(h)" }
+        }
+    }
+    return nil
+}
+var shortMoves = 0, shortBankrupt = 0
+for g in 0..<300 {
+    let n = 2 + g % 5
+    let game = Monopoly(seats: (0..<n).map { Seat(name: Catalog.botNames[$0], isBot: true) }, seed: UInt64(g))
+    game.perform("short")
+    shortMoves += playOut(game, "short monopoly \(g)", maxMoves: 20_000) { monopolyProblem(game) }
+    shortBankrupt += game.bankrupt.filter { $0 }.count
+    check(!game.winners.isEmpty, "short monopoly \(g) has a winner")
+}
+print("Monopoly: 300 short games, \(shortMoves / 300) moves each, \(shortBankrupt) players went bankrupt.")
+var fullEnded = 0, fullMoves = 0, hotels = 0
+for g in 0..<200 {
+    let n = 2 + g % 3
+    let game = Monopoly(seats: (0..<n).map { Seat(name: Catalog.botNames[$0], isBot: true) }, seed: UInt64(1000 + g))
+    var moves = 0
+    while !game.isOver && moves < 40_000 {
+        let choice = game.botChoice()
+        let ok = game.actions().contains { $0.id == choice && $0.isEnabled } ||
+                 game.actions().flatMap(\.subactions).contains { $0.id == choice }
+        check(ok, "full monopoly \(g): bot chose '\(choice)'. \(game.status)")
+        if !ok { break }
+        check(!game.perform(choice).isEmpty, "full monopoly \(g): '\(choice)' said nothing")
+        if let p = monopolyProblem(game) { check(false, "full monopoly \(g): \(p)"); break }
+        moves += 1
+    }
+    hotels += game.houses.filter { $0 == 5 }.count
+    if game.isOver { fullEnded += 1; fullMoves += moves }
+}
+print("Monopoly: \(fullEnded) of 200 full games ended with one player left, \(fullMoves / max(1, fullEnded)) moves each. \(hotels) hotels standing at the end.")
+
+// A person trades, manages and goes into debt.
+let mono = Monopoly(seats: [Seat(name: "You", isBot: false), Seat(name: "Ava", isBot: true)], seed: 3)
+print("Monopoly sample. \(mono.status)")
+print("  Buttons: \(mono.actions().map(\.label).joined(separator: ", "))")
+mono.perform("start")
+lines = 0
+while !mono.isOver && lines < 40 {
+    for e in mono.perform(mono.botChoice()) where lines < 40 {
+        print("  \(e.text)\(e.sound.map { "  [\($0.rawValue)]" } ?? "")")
+        lines += 1
+    }
+}
+print("  \(mono.status)")
+print("  Buttons: \(mono.actions().map(\.label).joined(separator: ", "))")
+if mono.actions().contains(where: { $0.id == "manage" }) {
+    print("  Manage swipe actions: \(mono.actions().first { $0.id == "manage" }!.subactions.map(\.label).joined(separator: ", "))")
+    mono.perform("manage")
+    print("  Manage screen: \(mono.actions().map(\.label).joined(separator: "; "))")
+    mono.perform("back")
+    if mono.actions().contains(where: { $0.id == "trade" }) {
+        mono.perform("trade")
+        mono.perform("partner:1")
+        let theirs = mono.actions().filter { $0.id.hasPrefix("get:") }
+        if let ask = theirs.first {
+            mono.perform(ask.id)
+            for _ in 0..<10 { mono.perform("money:50") }
+            print("  Trade screen: \(mono.actions().map(\.label).joined(separator: "; "))")
+            for e in mono.perform("propose") { print("  \(e.text)") }
+        }
+    }
+}
+print(mono.tableDescription)
+
 // A person's view of each new game.
 let goSample = GoFish(seats: [Seat(name: "You", isBot: false), Seat(name: "Ava", isBot: true), Seat(name: "Leo", isBot: true)], seed: 9)
 print("Go Fish sample. \(goSample.status)")

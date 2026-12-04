@@ -13,7 +13,8 @@ Board, card and dice games for everyone, built for VoiceOver first. Play against
 - **Go Fish**: ask for ranks and collect books of four. Bots remember what everyone asked for. With VoiceOver, swipe up or down on a rank to ask a player right away.
 - **Blackjack**: 10 hands against the dealer, alone or with up to 4 bots at the table. Hit, stand and double down. The chips are only for the game.
 - **Connect Four**: against a bot that looks 6 moves ahead, or an easier one. It warns you when someone can win next move, since sighted players see that at a glance.
-- Planned for a later version: Monopoly, Goalball, and online play with friends.
+- **Monopoly**: the classic board with 2 to 6 players. Buy, auction, build houses and hotels, mortgage, and trade with bots. Swipe up or down on Manage properties to build or mortgage right away. A short game ends after 20 rounds.
+- Planned for a later version: Goalball, and online play with friends.
 
 ## How it plays
 
