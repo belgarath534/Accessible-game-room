@@ -425,7 +425,7 @@ public final class Battleship: TableGame {
         let enemy = opponent(seat)
         let open = (0..<(n * n)).filter { !mine.contains($0) }
         // Hits on ships that are still afloat.
-        let liveHits = mine.filter { cell in
+        let liveHits = mine.sorted().filter { cell in
             guard let s = ship(of: enemy, at: cell) else { return false }
             return !isSunk(s, owner: enemy)
         }

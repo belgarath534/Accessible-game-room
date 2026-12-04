@@ -13,9 +13,8 @@ public struct GameInfo: Identifiable, Sendable {
     public var isReady: Bool
     /// Folder in GameRoom/Music with this game's own songs, or nil to use the normal playlist.
     public var soundtrack: String? = nil
-    /// Saved after every move, so it can be continued later. Only for games whose bots
-    /// don't use the dice when choosing, so replaying the moves gives the same table.
-    public var canSave = false
+    /// Saved after every move, so it can be continued later.
+    public var canSave = true
     let make: @Sendable ([Seat], UInt64?) -> TableGame
 
     public func start(seats: [Seat], seed: UInt64? = nil) -> TableGame { make(seats, seed) }
@@ -48,7 +47,7 @@ public enum Catalog {
                  minPlayers: ConnectFour.minPlayers, maxPlayers: ConnectFour.maxPlayers, isReady: true,
                  make: { ConnectFour(seats: $0, seed: $1) }),
         GameInfo(id: "monopoly", title: Monopoly.title, summary: Monopoly.summary, rules: Monopoly.rules,
-                 minPlayers: Monopoly.minPlayers, maxPlayers: Monopoly.maxPlayers, isReady: true, canSave: true,
+                 minPlayers: Monopoly.minPlayers, maxPlayers: Monopoly.maxPlayers, isReady: true,
                  make: { Monopoly(seats: $0, seed: $1) }),
         GameInfo(id: "battleship", title: Battleship.title, summary: Battleship.summary, rules: Battleship.rules,
                  minPlayers: Battleship.minPlayers, maxPlayers: Battleship.maxPlayers, isReady: true,

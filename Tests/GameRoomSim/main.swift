@@ -350,37 +350,43 @@ for g in 0..<200 {
 }
 print("Monopoly: \(fullEnded) of 200 full games ended with one player left, \(fullMoves / max(1, fullEnded)) moves each. \(hotels) hotels standing at the end.")
 
-// Saving: play part of a game, save it, load it back and check it's the same table.
+// Saving: play part of every game, save it, load it back and check it's the same table.
 let saveFolder = FileManager.default.temporaryDirectory.appendingPathComponent("gameroom-saves-\(UInt64.random(in: 1...UInt64.max))")
 let store = SaveStore(folder: saveFolder)
-for g in 0..<20 {
-    let seats = [Seat(name: "You", isBot: false)] + (0..<(1 + g % 4)).map { Seat(name: Catalog.botNames[$0], isBot: true) }
-    let game = Monopoly(seats: seats, seed: UInt64(500 + g))
-    var moves: [String] = []
-    for _ in 0..<(100 + g * 37) where !game.isOver {
-        let m = game.botChoice()
-        game.perform(m)
-        moves.append(m)
-    }
-    guard !game.isOver else { continue }
-    store.save(SavedGame(gameID: "monopoly", seats: seats, seed: UInt64(500 + g), moves: moves))
-    guard let loaded = store.load("monopoly"), let back = loaded.restore() as? Monopoly else {
-        check(false, "saved monopoly \(g) didn't load"); continue
-    }
-    check(back.status == game.status && back.tableDescription == game.tableDescription && back.cash == game.cash,
-          "saved monopoly \(g) comes back the same")
-    check(back.actions().map(\.id) == game.actions().map(\.id), "saved monopoly \(g) has the same buttons")
-    // Both keep playing the same way.
-    for _ in 0..<50 where !game.isOver {
-        let m = game.botChoice()
-        check(back.botChoice() == m, "saved monopoly \(g) plays on the same")
-        check(back.perform(m) == game.perform(m), "saved monopoly \(g) says the same")
+var savesChecked = 0
+for info in Catalog.games where info.canSave {
+    for g in 0..<10 {
+        let bots = max(info.minPlayers - 1, min(info.maxPlayers - 1, 1 + g % 3))
+        let seats = [Seat(name: "You", isBot: false)] + (0..<bots).map { Seat(name: Catalog.botNames[$0], isBot: true) }
+        let seed = UInt64(500 + g)
+        let game = info.start(seats: seats, seed: seed)
+        var moves: [String] = []
+        // Every move here comes from botChoice, the person's too, so every move is marked.
+        for _ in 0..<(5 + g * 23) where !game.isOver {
+            let m = game.botChoice()
+            game.perform(m)
+            moves.append(m)
+        }
+        guard !game.isOver else { continue }
+        store.save(SavedGame(gameID: info.id, seats: seats, seed: seed, moves: moves, botMoves: moves.map { _ in true }))
+        guard let loaded = store.load(info.id), let back = loaded.restore() else {
+            check(false, "saved \(info.title) \(g) didn't load"); continue
+        }
+        check(back.status == game.status && back.tableDescription == game.tableDescription,
+              "saved \(info.title) \(g) comes back the same")
+        check(back.actions().map(\.id) == game.actions().map(\.id), "saved \(info.title) \(g) has the same buttons")
+        for _ in 0..<40 where !game.isOver {
+            let m = game.botChoice()
+            check(back.botChoice() == m, "saved \(info.title) \(g) plays on the same")
+            check(back.perform(m) == game.perform(m), "saved \(info.title) \(g) says the same")
+        }
+        savesChecked += 1
+        store.delete(info.id)
+        check(store.load(info.id) == nil, "deleted \(info.title) save is gone")
     }
 }
-store.delete("monopoly")
-check(store.load("monopoly") == nil, "deleted save is gone")
 try? FileManager.default.removeItem(at: saveFolder)
-print("Monopoly: 20 games saved, loaded back and played on the same.")
+print("Saving: \(savesChecked) games of every kind saved, loaded back and played on the same.")
 let modeGame = Monopoly(seats: [Seat(name: "You", isBot: false), Seat(name: "Ava", isBot: true)], seed: 1)
 check(modeGame.actions().map(\.id) == ["full", "short"], "Monopoly asks full or short first")
 

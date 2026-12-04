@@ -16,6 +16,7 @@ final class TableModel: ObservableObject {
     /// For games that can be saved: the dice seed and every move so far.
     private let seed: UInt64
     private var moves: [String] = []
+    private var botMoves: [Bool] = []
     private let resumed: Bool
 
     init(info: GameInfo, botCount: Int) {
@@ -35,17 +36,19 @@ final class TableModel: ObservableObject {
         self.game = game
         seed = saved.seed
         moves = saved.moves
+        botMoves = saved.botMoves
         resumed = true
     }
 
     /// Records a move and saves the game, or removes the save once the game is over.
-    private func record(_ move: String) {
+    private func record(_ move: String, bot: Bool) {
         guard info.canSave else { return }
         moves.append(move)
+        botMoves.append(bot)
         if game.isOver {
             SaveStore.standard.delete(info.id)
         } else {
-            SaveStore.standard.save(SavedGame(gameID: info.id, seats: game.seats, seed: seed, moves: moves))
+            SaveStore.standard.save(SavedGame(gameID: info.id, seats: game.seats, seed: seed, moves: moves, botMoves: botMoves))
         }
     }
 
@@ -79,7 +82,7 @@ final class TableModel: ObservableObject {
             return
         }
         let events = game.perform(action.id)
-        record(action.id)
+        record(action.id, bot: false)
         show(events, fromBot: false)
         refresh()
         runBots()
@@ -131,7 +134,7 @@ final class TableModel: ObservableObject {
                 if Task.isCancelled { break }
                 let choice = self.game.botChoice()
                 let events = self.game.perform(choice)
-                self.record(choice)
+                self.record(choice, bot: true)
                 quickMove = events.allSatisfy { $0.sound == .select || $0.sound == .deselect }
                 self.show(events, fromBot: true)
                 self.refresh()
