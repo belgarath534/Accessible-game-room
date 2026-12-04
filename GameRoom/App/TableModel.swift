@@ -22,7 +22,7 @@ final class TableModel: ObservableObject {
     init(info: GameInfo, botCount: Int) {
         self.info = info
         let you = Seat(name: GameSettings.shared.playerName.isEmpty ? "You" : GameSettings.shared.playerName, isBot: false)
-        let bots = Catalog.botNames.shuffled().prefix(botCount).map { Seat(name: $0, isBot: true) }
+        let bots = Catalog.botNames.shuffled().prefix(min(max(botCount, info.botRange.lowerBound), info.botRange.upperBound)).map { Seat(name: $0, isBot: true) }
         seed = UInt64.random(in: 1...UInt64.max)
         game = info.start(seats: [you] + bots, seed: seed)
         resumed = false

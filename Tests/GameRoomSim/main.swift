@@ -508,6 +508,16 @@ for g in 0..<200 {
 }
 print("Monopoly: \(fullEnded) of 200 full games ended with one player left, \(fullMoves / max(1, fullEnded)) moves each. \(hotels) hotels standing at the end.")
 
+// Every game must start with the Start screen's default number of bots, and with every number the stepper allows.
+for info in Catalog.games {
+    check(info.botRange.contains(info.defaultBots), "\(info.title): default \(info.defaultBots) bots is outside \(info.botRange)")
+    for bots in info.botRange where bots <= Catalog.botNames.count {
+        let seats = [Seat(name: "You", isBot: false)] + Catalog.botNames.prefix(bots).map { Seat(name: $0, isBot: true) }
+        _ = info.start(seats: seats, seed: 1)
+    }
+}
+print("Every game starts with its default bots and every bot count the stepper allows.")
+
 // Saving: play part of every game, save it, load it back and check it's the same table.
 let saveFolder = FileManager.default.temporaryDirectory.appendingPathComponent("gameroom-saves-\(UInt64.random(in: 1...UInt64.max))")
 let store = SaveStore(folder: saveFolder)

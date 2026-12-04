@@ -18,6 +18,15 @@ public struct GameInfo: Identifiable, Sendable {
     let make: @Sendable ([Seat], UInt64?) -> TableGame
 
     public func start(seats: [Seat], seed: UInt64? = nil) -> TableGame { make(seats, seed) }
+
+    /// The fewest and most bots that can sit with you.
+    public var botRange: ClosedRange<Int> { max(0, minPlayers - 1)...(maxPlayers - 1) }
+
+    /// How many bots the Start screen offers first: 3, or 6 for Werewolf-sized games, kept inside the allowed range.
+    public var defaultBots: Int {
+        let wanted = minPlayers >= 5 ? 6 : 3
+        return min(max(wanted, botRange.lowerBound, 1), botRange.upperBound)
+    }
 }
 
 public enum Catalog {

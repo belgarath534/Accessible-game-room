@@ -79,7 +79,7 @@ struct SetupView: View {
 
     init(info: GameInfo) {
         self.info = info
-        _bots = State(initialValue: max(1, min(3, info.maxPlayers - 1)))
+        _bots = State(initialValue: info.defaultBots)
     }
 
     var body: some View {
@@ -99,7 +99,7 @@ struct SetupView: View {
 
             Section {
                 // Blackjack can be played alone against the dealer, so it allows 0 bots.
-                Stepper(value: $bots, in: max(0, info.minPlayers - 1)...(info.maxPlayers - 1)) {
+                Stepper(value: $bots, in: info.botRange) {
                     Text("Bots: \(bots)")
                 }
                 .accessibilityValue("\(bots) bots")
