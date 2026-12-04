@@ -343,6 +343,84 @@ var hl = 0
 while !hSample.isOver && hl < 20 { for e in hSample.perform(hSample.botChoice()) where hl < 20 { print("  \(e.text)"); hl += 1 } }
 print("  \(hSample.status)")
 
+// Chess: the move generator must find exactly the known number of positions (perft).
+for (fen, depth, expected) in [
+    ("rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1", 4, 197_281),
+    ("r3k2r/p1ppqpb1/bn2pnp1/3PN3/1p2P3/2N2Q1p/PPPBBPPP/R3K2R w KQkq - 0 1", 3, 97_862),
+    ("8/2p5/3p4/KP5r/1R3p1k/8/4P1P1/8 w - - 0 1", 5, 674_624),
+    ("r3k2r/Pppp1ppp/1b3nbN/nP6/BBP1P3/q4N2/Pp1P2PP/R2Q1RK1 w kq - 0 1", 3, 9_467),
+    ("rnbq1k1r/pp1Pbppp/2p5/8/2B5/8/PPP1NnPP/RNBQK2R w KQ - 1 8", 3, 62_379),
+] {
+    let p = ChessPosition(fen: fen)!
+    let n = ChessRules.perft(p, depth)
+    check(n == expected, "chess perft \(fen) depth \(depth): \(n), expected \(expected)")
+}
+print("Chess: move generator matches 5 standard test positions.")
+var sharedRng = SeededRandom(seed: 1)
+var chessResults = [String: Int]()
+let chessStart = Date()
+for g in 0..<16 {
+    let game = Chess(seats: [Seat(name: "Ava", isBot: true), Seat(name: "Leo", isBot: true)], seed: UInt64(g))
+    _ = playOut(game, "chess \(g)", maxMoves: 600)
+    let r = game.result ?? "unfinished"
+    let key = r.hasPrefix("Checkmate") ? "checkmate" : r.contains("draw") ? "draw" : r
+    chessResults[key, default: 0] += 1
+}
+print("Chess: 16 medium bot games, \(chessResults), \(Int(Date().timeIntervalSince(chessStart)))s.")
+// Easy against hard: hard should win nearly always.
+var hardWins = 0
+var slowest = 0.0
+for g in 0..<6 {
+    let game = Chess(seats: [Seat(name: "Ava", isBot: true), Seat(name: "Leo", isBot: true)], seed: UInt64(100 + g))
+    var moves = 0
+    game.perform("level:0"); game.perform("start:white")
+    // Seat 0 (white) plays easy; seat 1 is given hard moves by searching deeper here.
+    while !game.isOver && moves < 400 {
+        let id: String
+        if game.currentSeat == 1 {
+            let t0 = Date()
+            id = ChessRules.bestMove(game.position, depth: 3, noise: 0, rng: &sharedRng)!.id
+            slowest = max(slowest, Date().timeIntervalSince(t0))
+        } else { id = game.botChoice() }
+        game.perform(id); moves += 1
+    }
+    if game.winners == [1] { hardWins += 1 }
+}
+print("Chess: hard beat easy in \(hardWins) of 6 games. Slowest hard move: \(String(format: "%.2f", slowest))s.")
+let chessSample = Chess(seats: [Seat(name: "You", isBot: false), Seat(name: "Ava", isBot: true)], seed: 3)
+chessSample.perform("level:0"); chessSample.perform("start:white")
+print("Chess sample. \(chessSample.status)")
+print("  Buttons: \(chessSample.actions().map(\.label).joined(separator: ", "))")
+for e in chessSample.perform("hint") { print("  \(e.text)") }
+let knight = chessSample.actions().first { $0.label == "Knight on g1" }!
+print("  Knight swipe actions: \(knight.subactions.map(\.label).joined(separator: "; "))")
+for e in chessSample.perform("move:12:28:0") { print("  \(e.text)") }
+for e in chessSample.perform(chessSample.botChoice()) { print("  \(e.text)") }
+for e in chessSample.perform("move:3:39:0") { print("  \(e.text)") }
+for e in chessSample.perform(chessSample.botChoice()) { print("  \(e.text)") }
+print("  Queen moves: \(chessSample.actions().first { $0.label.hasPrefix("Queen") }!.subactions.map(\.label).prefix(6).joined(separator: "; "))")
+print(chessSample.tableDescription)
+
+// Dominoes: bots only, every tile accounted for.
+var domWins = 0, domHands = 0
+for g in 0..<400 {
+    let n = 2 + g % 3
+    let game = Dominoes(seats: (0..<n).map { Seat(name: Catalog.botNames[$0], isBot: true) }, seed: UInt64(g))
+    if g % 2 == 0 { game.perform("allfives") }
+    _ = playOut(game, "dominoes \(g)", maxMoves: 20_000) { game.totalTiles == 28 ? nil : "\(game.totalTiles) tiles" }
+    domHands += game.handNumber
+    if !game.winners.isEmpty { domWins += 1 }
+}
+print("Dominoes: 400 bot games, \(domHands / 400) hands each, \(domWins) with a winner.")
+let domSample = Dominoes(seats: [Seat(name: "You", isBot: false), Seat(name: "Ava", isBot: true)], seed: 5)
+domSample.perform("allfives")
+for e in domSample.perform("full") { print("  \(e.text)") }
+var dl = 0
+while !domSample.isOver && dl < 16 { for e in domSample.perform(domSample.botChoice()) where dl < 16 { print("  \(e.text)"); dl += 1 } }
+print("  \(domSample.status)")
+print("  Buttons: \(domSample.actions().map { $0.label + ($0.hint.map { " (" + $0 + ")" } ?? "") }.joined(separator: "; "))")
+print(domSample.tableDescription)
+
 // Monopoly: short games and full games, bots only, with rule checks after every move.
 func monopolyProblem(_ game: Monopoly) -> String? {
     let n = game.seats.count

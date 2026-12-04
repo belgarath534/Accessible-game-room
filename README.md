@@ -16,6 +16,8 @@ Board, card and dice games for everyone, built for VoiceOver first. Play against
 - **Monopoly**: the classic board with 2 to 6 players. Buy, auction, build houses and hotels, mortgage, and trade with bots. Swipe up or down on Manage properties to build or mortgage right away. Before you start, choose a full game or a short game of 20 rounds. It has its own jazz and ragtime music.
 - **Spades**: you and your partner against two bots. Bid your tricks; spades are trump.
 - **Hearts**: pass 3 cards, dodge the hearts and the queen of spades, or shoot the moon.
+- **Dominoes**: a double-six set with 2 to 4 players. The plain draw game, or All Fives scoring.
+- **Chess**: against an easy, medium or hard bot. Made for learning: every move tells you what it captures, if it gives check, and if your piece could be taken there. Suggest a move tells you a good move.
 - Planned for a later version: Goalball, and online play with friends.
 
 ## How it plays

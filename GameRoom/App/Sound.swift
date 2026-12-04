@@ -28,6 +28,9 @@ enum SoundBank {
         .sonar: ["sonar"],
         .jail: ["jail-door"],
         .build: ["build-hammer"],
+        .piece: ["piece-move-1", "piece-move-2", "piece-move-3"],
+        .capture: ["piece-capture-1", "piece-capture-2", "piece-capture-3"],
+        .domino: ["chips-collide-1", "chips-collide-2", "chips-collide-3", "chips-collide-4"],
     ]
 
     /// The file for a cue, using the player's jingle style for win, lose and bust.

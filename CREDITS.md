@@ -15,6 +15,9 @@ All files converted to AAC (.m4a), 44.1 kHz stereo, for iPhone.
 - battleship (cannon fire, hits, splash, ship sunk): "Battle at Sea" by Thimras. https://opengameart.org/content/battle-at-sea
 - battleship/sonar: "Sonar Ping" by Spiceman. https://opengameart.org/content/sonar-ping
 - monopoly/jail-door: "Iron Door" by themightyglider. https://opengameart.org/content/iron-door
+- chess/piece-move: from "100 CC0 SFX" by rubberduck. https://opengameart.org/content/100-cc0-sfx
+- chess/piece-capture: "Boardgame piece wobbles" by Aidan_Walker. https://opengameart.org/content/boardgame-piece-wobbles
+- Dominoes use the chips-collide sounds from Kenney's Casino Audio.
 - monopoly/build-hammer: "Fast Hammer SFX" by themightyglider. https://opengameart.org/content/fast-hammer-sfx
 
 # Music credits

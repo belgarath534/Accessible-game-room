@@ -28,6 +28,7 @@ public enum SoundCue: String, Codable, Sendable, CaseIterable {
     case bust, bank, win, lose, uno
     case cannon, hit, splash, sunk, sonar
     case jail, build
+    case piece, capture, domino
 }
 
 /// Something that happened, said out loud and shown in the game log.
