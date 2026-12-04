@@ -20,14 +20,17 @@ struct HomeView: View {
                     Text("Games")
                 }
 
-                Section {
-                    ForEach(Catalog.games.filter { !$0.isReady }) { info in
-                        GameRow(info: info)
-                            .foregroundStyle(.secondary)
-                            .accessibilityLabel("\(info.title), coming soon. \(info.summary)")
+                let soon = Catalog.games.filter { !$0.isReady }
+                if !soon.isEmpty {
+                    Section {
+                        ForEach(soon) { info in
+                            GameRow(info: info)
+                                .foregroundStyle(.secondary)
+                                .accessibilityLabel("\(info.title), coming soon. \(info.summary)")
+                        }
+                    } header: {
+                        Text("Coming soon")
                     }
-                } header: {
-                    Text("Coming soon")
                 }
             }
             .navigationTitle("Game Room")
@@ -72,7 +75,8 @@ struct SetupView: View {
     var body: some View {
         Form {
             Section {
-                Stepper(value: $bots, in: max(1, info.minPlayers - 1)...(info.maxPlayers - 1)) {
+                // Blackjack can be played alone against the dealer, so it allows 0 bots.
+                Stepper(value: $bots, in: max(0, info.minPlayers - 1)...(info.maxPlayers - 1)) {
                     Text("Bots: \(bots)")
                 }
                 .accessibilityValue("\(bots) bots")
@@ -80,13 +84,6 @@ struct SetupView: View {
                     .font(.headline)
             } header: {
                 Text("Play on this phone")
-            }
-
-            Section {
-                Text("Online tables with friends are coming soon.")
-                    .foregroundStyle(.secondary)
-            } header: {
-                Text("Online")
             }
 
             Section {

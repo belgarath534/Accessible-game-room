@@ -228,6 +228,102 @@ for g in 0..<1_000 {
 }
 print("Battleship: you place ships by hand in 1000 games. The easier enemy won \(easyWins / 10)% against smart aim.")
 
+// The four card and board games: bots only, with rule checks after every move.
+/// Plays one game with bots. `invariant` is checked after every move. Returns the number of moves.
+func playOut(_ game: TableGame, _ label: String, maxMoves: Int = 5_000, invariant: () -> String? = { nil }) -> Int {
+    var moves = 0
+    while !game.isOver {
+        let choice = game.botChoice()
+        let action = game.actions().first { $0.id == choice } ?? game.actions().flatMap(\.subactions).first { $0.id == choice }
+        let allowed = action?.isEnabled == true || choice.hasPrefix("ask:")
+        check(allowed, "\(label): bot chose '\(choice)', not allowed. \(game.status)")
+        if !allowed { break }
+        check(!game.perform(choice).isEmpty, "\(label): '\(choice)' said nothing")
+        if let problem = invariant() { check(false, "\(label): \(problem)"); break }
+        moves += 1
+        if moves > maxMoves { check(false, "\(label) never ended. \(game.status)"); break }
+    }
+    let ids = game.actions().map(\.id)
+    check(Set(ids).count == ids.count, "\(label): repeated button ids")
+    return moves
+}
+
+var c8Moves = 0, c8Wins = [Int](repeating: 0, count: 6)
+for g in 0..<2_000 {
+    let n = 2 + g % 5
+    let game = CrazyEights(seats: (0..<n).map { Seat(name: "Bot \($0)", isBot: true) }, seed: UInt64(g + 11))
+    c8Moves += playOut(game, "crazy eights \(g)") { game.totalCards == (n >= 5 ? 104 : 52) ? nil : "\(game.totalCards) cards" }
+    check(!game.winners.isEmpty, "crazy eights \(g): no winner")
+    if let w = game.winners.first { c8Wins[w] += 1 }
+}
+print("Crazy Eights: 2000 bot games, \(c8Moves / 2_000) moves per game, first seat won \(c8Wins[0] * 100 / 2_000)%")
+
+var gfMoves = 0, gfTies = 0
+for g in 0..<2_000 {
+    let n = 2 + g % 5
+    let game = GoFish(seats: (0..<n).map { Seat(name: "Bot \($0)", isBot: true) }, seed: UInt64(g + 21))
+    gfMoves += playOut(game, "go fish \(g)") { game.totalCards == 52 ? nil : "\(game.totalCards) cards, not 52" }
+    check(game.books.reduce(0) { $0 + $1.count } == 13, "go fish \(g): only \(game.books.reduce(0) { $0 + $1.count }) books")
+    check(!game.winners.isEmpty, "go fish \(g): no winner")
+    if game.winners.count > 1 { gfTies += 1 }
+}
+print("Go Fish: 2000 bot games, \(gfMoves / 2_000) asks per game, \(gfTies / 20)% ties")
+
+var bjChips = 0, bjGames = 2_000, bjRounds = 0
+for g in 0..<bjGames {
+    let n = 1 + g % 5
+    let game = Blackjack(seats: (0..<n).map { Seat(name: "Bot \($0)", isBot: true) }, seed: UInt64(g + 31))
+    _ = playOut(game, "blackjack \(g)") {
+        if game.chips.contains(where: { $0 < 0 }) { return "negative chips \(game.chips)" }
+        for h in game.hands where !h.isEmpty && Blackjack.value(h).total > 31 { return "hand worth \(Blackjack.value(h).total)" }
+        return nil
+    }
+    bjChips += game.chips.reduce(0, +) / n
+    bjRounds += game.handNumber
+}
+check(Blackjack.value([PlayingCard(id: 0, rank: 1, suit: .spades), PlayingCard(id: 1, rank: 13, suit: .hearts)]) == (21, true), "ace and king is 21")
+check(Blackjack.value([PlayingCard(id: 0, rank: 1, suit: .spades), PlayingCard(id: 1, rank: 1, suit: .hearts), PlayingCard(id: 2, rank: 9, suit: .hearts)]) == (21, true), "ace ace nine is soft 21")
+check(Blackjack.value([PlayingCard(id: 0, rank: 1, suit: .spades), PlayingCard(id: 1, rank: 7, suit: .hearts), PlayingCard(id: 2, rank: 9, suit: .hearts)]) == (17, false), "ace seven nine is hard 17")
+print("Blackjack: \(bjGames) bot games, average \(bjRounds / bjGames) hands, bots end with \(bjChips / bjGames) chips on average (start 100)")
+
+var c4Wins = [0, 0, 0], c4Moves = 0
+for g in 0..<60 {
+    let game = ConnectFour(seats: [Seat(name: "Ava", isBot: true), Seat(name: "Leo", isBot: true)], seed: UInt64(g + 41))
+    c4Moves += playOut(game, "connect four \(g)", maxMoves: 42)
+    c4Wins[game.winners.first ?? 2] += 1
+}
+// The easier opponent should lose most games against the full one.
+var easyC4 = 0
+for g in 0..<40 {
+    let game = ConnectFour(seats: [Seat(name: "You", isBot: false), Seat(name: "Ava", isBot: true)], seed: UInt64(g + 51))
+    game.perform("easy")
+    _ = playOut(game, "easy connect four \(g)", maxMoves: 43)
+    if game.winners == [1] { easyC4 += 1 }
+}
+print("Connect Four: 60 bot games, first player won \(c4Wins[0]), second \(c4Wins[1]), draws \(c4Wins[2]), \(c4Moves / 60) moves. Easier opponent won \(easyC4) of 40 against full strength.")
+
+// A person's view of each new game.
+let goSample = GoFish(seats: [Seat(name: "You", isBot: false), Seat(name: "Ava", isBot: true), Seat(name: "Leo", isBot: true)], seed: 9)
+print("Go Fish sample. \(goSample.status)")
+print("  Buttons: \(goSample.actions().map(\.label).joined(separator: ", "))")
+if let first = goSample.actions().first {
+    print("  Swipe actions on \(first.label): \(first.subactions.map(\.label).joined(separator: ", "))")
+    for e in goSample.perform(first.subactions[0].id) { print("  \(e.text)") }
+}
+let bjSample = Blackjack(seats: [Seat(name: "You", isBot: false)], seed: 4)
+print("Blackjack sample. \(bjSample.status)")
+for e in bjSample.perform("bet:10") { print("  \(e.text)") }
+print("  \(bjSample.status) Buttons: \(bjSample.actions().map(\.label).joined(separator: ", "))")
+let c4Sample = ConnectFour(seats: [Seat(name: "You", isBot: false), Seat(name: "Ava", isBot: true)], seed: 2)
+for col in [3, 3, 4, 4, 5] {
+    for e in c4Sample.perform("col:\(col)") { print("  \(e.text)") }
+}
+print("  \(c4Sample.status)")
+print(c4Sample.tableDescription)
+let c8Sample = CrazyEights(seats: [Seat(name: "You", isBot: false), Seat(name: "Ava", isBot: true)], seed: 6)
+print("Crazy Eights sample. \(c8Sample.status)")
+print("  Buttons: \(c8Sample.actions().map { $0.label + ($0.isEnabled ? "" : " (can't play)") }.joined(separator: ", "))")
+
 // One game told out loud, so the wording can be read.
 let sample = Farkle(seats: [Seat(name: "You", isBot: false), Seat(name: "Ava", isBot: true)], seed: 42)
 var lines = 0

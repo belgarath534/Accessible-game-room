@@ -1,6 +1,6 @@
 # Accessible Game Room
 
-Board, card and dice games for everyone, built for VoiceOver first. Play against bots on your phone now, and online with friends later. Pick your own music to play while you play.
+Board, card and dice games for everyone, built for VoiceOver first. Play against bots on your phone. Pick your own music to play while you play.
 
 ## Games
 
@@ -9,7 +9,11 @@ Board, card and dice games for everyone, built for VoiceOver first. Play against
 - **Uno No Mercy**: the 168-card version. Stacking, 7 swaps, 0 passes, Skip Everyone, Discard All, Color Roulette, draw until you can play, and the 25-card mercy rule.
 - **Yahtzee**: full score card, upper bonus, Yahtzee bonus and joker rules, against 1 to 5 bots.
 - **Battleship**: against a smart bot, with its own battle soundtrack, cannon fire, splashes and explosions. Aim with a row button then a column button, or swipe up or down on a row with VoiceOver and fire at a square right away. Place your ships yourself or shuffle them, and turn on Easier enemy if you like.
-- Coming soon: Monopoly, Crazy Eights, Go Fish, Blackjack, Connect Four.
+- **Crazy Eights**: match the suit or rank, eights are wild. Against 1 to 5 bots.
+- **Go Fish**: ask for ranks and collect books of four. Bots remember what everyone asked for. With VoiceOver, swipe up or down on a rank to ask a player right away.
+- **Blackjack**: 10 hands against the dealer, alone or with up to 4 bots at the table. Hit, stand and double down. The chips are only for the game.
+- **Connect Four**: against a bot that looks 6 moves ahead, or an easier one. It warns you when someone can win next move, since sighted players see that at a glance.
+- Planned for a later version: Monopoly, Goalball, and online play with friends.
 
 ## How it plays
 
