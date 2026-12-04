@@ -18,6 +18,7 @@ Board, card and dice games for everyone, built for VoiceOver first. Play against
 - **Hearts**: pass 3 cards, dodge the hearts and the queen of spades, or shoot the moon.
 - **Dominoes**: a double-six set with 2 to 4 players. The plain draw game, or All Fives scoring.
 - **Chess**: against an easy, medium or hard bot. Made for learning: every move tells you what it captures, if it gives check, and if your piece could be taken there. Suggest a move tells you a good move.
+- **Werewolf**: 5 to 10 players with bots that reason from votes, accusations and seer claims. You might be a villager, a werewolf, the seer or the doctor. Horror music and night sounds.
 - Planned for a later version: Goalball, and online play with friends.
 
 ## How it plays

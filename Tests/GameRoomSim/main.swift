@@ -421,6 +421,45 @@ print("  \(domSample.status)")
 print("  Buttons: \(domSample.actions().map { $0.label + ($0.hint.map { " (" + $0 + ")" } ?? "") }.joined(separator: "; "))")
 print(domSample.tableDescription)
 
+// Werewolf: bots only. Check who wins and that the game always ends.
+var villageWins = 0, wolfWins = 0, wwDays = 0
+for g in 0..<1000 {
+    let n = 5 + g % 6
+    let game = Werewolf(seats: (0..<n).map { Seat(name: Catalog.botNames[$0], isBot: true) }, seed: UInt64(g))
+    _ = playOut(game, "werewolf \(g)", maxMoves: 2_000)
+    wwDays += game.day
+    if game.winners.contains(where: { game.roles[$0] == .werewolf }) { wolfWins += 1 } else if !game.winners.isEmpty { villageWins += 1 }
+}
+print("Werewolf: 1000 bot games, \(wwDays / 1000) nights each. The village won \(villageWins), the werewolves won \(wolfWins).")
+for role in ["seer", "werewolf", "villager", "doctor"] {
+    // Find a seed that gives the person this role, and play as them with simple choices.
+    for seed in 0..<200 {
+        let seats = [Seat(name: "You", isBot: false)] + (0..<6).map { Seat(name: Catalog.botNames[$0], isBot: true) }
+        let game = Werewolf(seats: seats, seed: UInt64(seed))
+        guard game.roles[0].name == role else { continue }
+        print("Werewolf as \(role):")
+        var printed = 0
+        func show(_ es: [GameEvent]) { for e in es where printed < 45 { print("  \(e.text)\(e.sound.map { "  [\($0.rawValue)]" } ?? "")"); printed += 1 } }
+        show(game.perform("start"))
+        var guardSteps = 0
+        while !game.isOver && guardSteps < 400 {
+            guardSteps += 1
+            if game.currentSeat == 0 {
+                let acts = game.actions()
+                if printed < 45 { print("  > \(game.status)") ; print("  > Buttons: \(acts.map(\.label).joined(separator: "; "))"); printed += 2 }
+                if let reveal = acts.first(where: { $0.id == "reveal" }) { show(game.perform(reveal.id)); continue }
+                show(game.perform(game.botChoice() == "done" ? (acts.contains { $0.id == "pick:accuse" } && game.day == 1 ? acts[0].subactions[0].id : "done") : game.botChoice()))
+                if game.actions().contains(where: { $0.id == "done" }) && game.currentSeat == 0 { show(game.perform("done")) }
+            } else {
+                show(game.perform(game.botChoice()))
+            }
+        }
+        check(game.isOver, "werewolf as \(role) ends")
+        print("  \(game.status)")
+        break
+    }
+}
+
 // Monopoly: short games and full games, bots only, with rule checks after every move.
 func monopolyProblem(_ game: Monopoly) -> String? {
     let n = game.seats.count

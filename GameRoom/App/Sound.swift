@@ -30,6 +30,10 @@ enum SoundBank {
         .build: ["build-hammer"],
         .piece: ["piece-move-1", "piece-move-2", "piece-move-3"],
         .capture: ["piece-capture-1", "piece-capture-2", "piece-capture-3"],
+        .night: ["night"],
+        .howl: ["howl-1", "howl-2"],
+        .morning: ["morning"],
+        .reveal: ["reveal"],
         .domino: ["chips-collide-1", "chips-collide-2", "chips-collide-3", "chips-collide-4"],
     ]
 

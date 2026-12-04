@@ -18,6 +18,10 @@ All files converted to AAC (.m4a), 44.1 kHz stereo, for iPhone.
 - chess/piece-move: from "100 CC0 SFX" by rubberduck. https://opengameart.org/content/100-cc0-sfx
 - chess/piece-capture: "Boardgame piece wobbles" by Aidan_Walker. https://opengameart.org/content/boardgame-piece-wobbles
 - Dominoes use the chips-collide sounds from Kenney's Casino Audio.
+- werewolf/howl-1: "80 CC0 creature SFX" by rubberduck. https://opengameart.org/content/80-cc0-creature-sfx
+- werewolf/howl-2: "Wolf Monster Sound" by CaveboyTup. https://opengameart.org/content/wolf-monster-sound
+- werewolf/night: "Crickets Ambient Noise" by Wolfgang_. https://opengameart.org/content/crickets-ambient-noise-loopable
+- werewolf/morning and reveal: from "100 CC0 SFX" by rubberduck. https://opengameart.org/content/100-cc0-sfx
 - monopoly/build-hammer: "Fast Hammer SFX" by themightyglider. https://opengameart.org/content/fast-hammer-sfx
 
 # Music credits
@@ -54,6 +58,18 @@ All songs are CC0 (public domain) from OpenGameArt. Volumes were evened out and 
 - Puppydog Swing, Jazz, Jazz Club ("Beat 'Em Up Jazz Club") and Quirky Jazz, by Spring Spring. https://opengameart.org/content/puppydog-swing, https://opengameart.org/content/jazz-1, https://opengameart.org/content/beat-em-up-jazz-club and https://opengameart.org/content/quirky-jazz
 - I'm Misbehaving, by Pro Sensory. https://opengameart.org/content/im-misbehaving
 - Busy but Calm Street, by SkyleTheFrench. https://opengameart.org/content/busy-but-calm-street
+
+## Werewolf soundtrack (CC0, OpenGameArt)
+
+- Creepy, by TokyoGeisha. https://opengameart.org/content/creepy
+- Dark Rooms and Scary Things, by isaiah658. https://opengameart.org/content/dark-rooms-and-scary-things
+- Eerie Forest, by Frenchyboy. https://opengameart.org/content/eerie-forest
+- Dark Forest ("Dark Forest Theme"), by cynicmusic. https://opengameart.org/content/dark-forest-theme
+- Halloween, by Pro Sensory. https://opengameart.org/content/halloween
+- Horror Atmosphere, by Juhani Junkala (SubspaceAudio). https://opengameart.org/content/horror-atmosphere
+- Eyes in the Shadows, by Tsorthan Grove. https://opengameart.org/content/eyes-in-the-shadows
+- Haunted Graveyard, by tamesu. https://opengameart.org/content/haunted-graveyard
+- Haunted Memories and A Cold Wind, by Umplix. https://opengameart.org/content/haunted-memories and https://opengameart.org/content/a-cold-wind
 
 ## Kokoro voice (Apache 2.0)
 
