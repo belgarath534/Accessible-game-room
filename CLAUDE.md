@@ -7,3 +7,4 @@
 - Accessibility first: every change must work with VoiceOver, with no visual-only information.
 - Write user-facing text in plain, short sentences.
 - The app is free, always: no coins, no paywalls, no forced ads, no subscriptions. Never add anything that charges to play.
+- No gambling games, not even with pretend chips or money (Blackjack, poker, slots, roulette, betting). Apple counts them as simulated gambling, which an individual developer account can't publish. Blackjack was taken out of 1.0 for this.
