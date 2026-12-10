@@ -284,6 +284,15 @@ def submit():
         sub = call("POST", "/reviewSubmissions", {"data": {"type": "reviewSubmissions", "attributes": {"platform": "IOS"},
                    "relationships": {"app": {"data": {"type": "apps", "id": app}}}}})["data"]["id"]
     items = call("GET", f"/reviewSubmissions/{sub}/items")["data"]
+    # After Apple sends a submission back (Unresolved issues), its version is marked as fixed
+    # before the same submission can go again.
+    for it in items:
+        state = it["attributes"].get("state")
+        print("  Item in this submission:", state)
+        if state in ("REJECTED", "UNRESOLVED_ISSUES"):
+            call("PATCH", f"/reviewSubmissionItems/{it['id']}", {"data": {"type": "reviewSubmissionItems",
+                 "id": it["id"], "attributes": {"resolved": True}}})
+            print("  Marked as fixed.")
     if not items:
         call("POST", "/reviewSubmissionItems", {"data": {"type": "reviewSubmissionItems", "relationships": {
             "reviewSubmission": {"data": {"type": "reviewSubmissions", "id": sub}},

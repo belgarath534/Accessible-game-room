@@ -48,7 +48,7 @@ def call(method, path, body=None):
             time.sleep(2 ** attempt * 3)
             continue
         if r.status_code not in (200, 201, 204):
-            raise RuntimeError(f"{method} {path}: {r.status_code} {r.text[:500]}")
+            raise RuntimeError(f"{method} {path}: {r.status_code} {r.text[:3000]}")
         return r.json() if r.text else {}
     raise RuntimeError(f"{method} {path}: Apple kept failing")
 
