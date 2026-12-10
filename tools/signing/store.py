@@ -79,7 +79,7 @@ AGE = {
     "violenceRealisticProlongedGraphicOrSadistic": "NONE",
     "gambling": False, "unrestrictedWebAccess": False, "lootBox": False, "messagingAndChat": False,
     "parentalControls": False, "ageAssurance": False, "userGeneratedContent": False, "advertising": False,
-    "healthOrWellnessTopics": False,
+    "healthOrWellnessTopics": False, "socialMedia": False, "sharedLocation": False,
 }
 
 
@@ -107,8 +107,27 @@ def listing():
         unknown = [k for k, v in have.items() if k not in AGE and v is None]
         if unknown:
             print("  Age rating questions this script doesn't answer:", ", ".join(unknown))
-        call("PATCH", f"/ageRatingDeclarations/{decl['id']}",
-             {"data": {"type": "ageRatingDeclarations", "id": decl["id"], "attributes": send}})
+        # Apple adds new questions now and then (socialMedia came in late 2026) and refuses the
+        # whole answer until each required one is there. The app has no social media, dating,
+        # location sharing or chat, so a required question it doesn't know is answered "no".
+        for _ in range(10):
+            try:
+                call("PATCH", f"/ageRatingDeclarations/{decl['id']}",
+                     {"data": {"type": "ageRatingDeclarations", "id": decl["id"], "attributes": send}})
+                return
+            except Exception as e:
+                m = re.search(r'"pointer"\s*:\s*"/data/attributes/(\w+)"', str(e))
+                if not m or "REQUIRED" not in str(e) and "INVALID" not in str(e):
+                    raise
+                key = m.group(1)
+                if key not in send:
+                    send[key] = False
+                elif send[key] is False:
+                    send[key] = "NONE"
+                else:
+                    raise
+                print(f"  Answered no to the new question {key}")
+        raise RuntimeError("too many new age rating questions")
     step("age rating answers", age)
 
     def rights():
