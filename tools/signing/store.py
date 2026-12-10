@@ -69,10 +69,10 @@ def app_info(app):
     return infos[0]["id"]
 
 
-# Age rating answers. Text-only games: Werewolf has mild horror and pretend attacks at night,
-# Blackjack is pretend betting with no real money. Everything else is none.
+# Age rating answers. Text-only games: Werewolf has mild horror and pretend attacks at night.
+# No simulated gambling: Blackjack is left out of the app (Apple refused it for an individual account).
 AGE = {
-    "alcoholTobaccoOrDrugUseOrReferences": "NONE", "contests": "NONE", "gamblingSimulated": "INFREQUENT_OR_MILD",
+    "alcoholTobaccoOrDrugUseOrReferences": "NONE", "contests": "NONE", "gamblingSimulated": "NONE",
     "gunsOrOtherWeapons": "NONE", "horrorOrFearThemes": "INFREQUENT_OR_MILD", "matureOrSuggestiveThemes": "NONE",
     "medicalOrTreatmentInformation": "NONE", "profanityOrCrudeHumor": "NONE", "sexualContentGraphicAndNudity": "NONE",
     "sexualContentOrNudity": "NONE", "violenceCartoonOrFantasy": "INFREQUENT_OR_MILD", "violenceRealistic": "NONE",

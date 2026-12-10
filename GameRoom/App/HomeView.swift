@@ -98,7 +98,7 @@ struct SetupView: View {
             }
 
             Section {
-                // Blackjack can be played alone against the dealer, so it allows 0 bots.
+                // A game that can be played alone allows 0 bots.
                 Stepper(value: $bots, in: info.botRange) {
                     Text("Bots: \(bots)")
                 }

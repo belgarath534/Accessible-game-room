@@ -10,7 +10,7 @@ THE GAMES
 - Spades and Hearts, with partners and bots.
 - Werewolf, a mystery game of secret roles, with horror music.
 - Farkle and other dice games.
-- Crazy Eights, Go Fish and Blackjack.
+- Crazy Eights and Go Fish.
 - Color matching card games, a property trading game, a sea battle and a four in a row game.
 
 MADE FOR VOICEOVER

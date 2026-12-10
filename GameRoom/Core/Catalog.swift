@@ -49,9 +49,8 @@ public enum Catalog {
         GameInfo(id: "gofish", title: GoFish.title, summary: GoFish.summary, rules: GoFish.rules,
                  minPlayers: GoFish.minPlayers, maxPlayers: GoFish.maxPlayers, isReady: true,
                  make: { GoFish(seats: $0, seed: $1) }),
-        GameInfo(id: "blackjack", title: Blackjack.title, summary: Blackjack.summary, rules: Blackjack.rules,
-                 minPlayers: Blackjack.minPlayers, maxPlayers: Blackjack.maxPlayers, isReady: true,
-                 make: { Blackjack(seats: $0, seed: $1) }),
+        // Blackjack is left out: Apple counts its betting chips as simulated gambling, which an
+        // individual developer account can't publish. Its rules stay in Core (and are play-tested).
         GameInfo(id: "connect4", title: ConnectFour.title, summary: ConnectFour.summary, rules: ConnectFour.rules,
                  minPlayers: ConnectFour.minPlayers, maxPlayers: ConnectFour.maxPlayers, isReady: true,
                  make: { ConnectFour(seats: $0, seed: $1) }),
